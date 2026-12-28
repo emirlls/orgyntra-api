@@ -1,6 +1,6 @@
 using System;
 using Microsoft.AspNetCore.DataProtection;
-using Orgyntra.Participation;
+using Orgyntra.DomainServices.Participation;
 using Volo.Abp.DependencyInjection;
 
 namespace Orgyntra.Security;

@@ -1,5 +1,5 @@
 using System;
-using Orgyntra.Companies;
+using Orgyntra.Enums.Companies;
 using Shouldly;
 using Xunit;
 

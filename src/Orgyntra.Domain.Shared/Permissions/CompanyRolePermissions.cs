@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Orgyntra.Companies;
+using Orgyntra.Enums.Companies;
 
 namespace Orgyntra.Permissions;
 

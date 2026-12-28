@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using OpenIddict.Abstractions;
-using Orgyntra.Accounts;
 using Volo.Abp.DependencyInjection;
 
 namespace Orgyntra.Security;

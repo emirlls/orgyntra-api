@@ -1,7 +1,8 @@
 using System.Security.Claims;
 using System.Security.Principal;
 using System.Threading.Tasks;
-using Orgyntra.Companies;
+using Orgyntra.Enums.Companies;
+using Orgyntra.Repositories.CompanyMembers;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.MultiTenancy;
 

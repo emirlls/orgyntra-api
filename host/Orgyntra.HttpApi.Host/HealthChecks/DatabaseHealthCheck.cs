@@ -1,6 +1,5 @@
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Orgyntra.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
