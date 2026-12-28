@@ -1,9 +1,17 @@
 using Microsoft.EntityFrameworkCore;
-using Orgyntra.Accounts;
-using Orgyntra.Companies;
-using Orgyntra.Participation;
-using Orgyntra.Responses;
-using Orgyntra.Surveys;
+using Orgyntra.Entities.AnalysisRuns;
+using Orgyntra.Entities.CommentTopics;
+using Orgyntra.Entities.CompanyInvitations;
+using Orgyntra.Entities.CompanyMembers;
+using Orgyntra.Entities.Departments;
+using Orgyntra.Entities.EmailTickets;
+using Orgyntra.Entities.InsightThemes;
+using Orgyntra.Entities.PendingResponses;
+using Orgyntra.Entities.SurveyInvitations;
+using Orgyntra.Entities.SurveyResults;
+using Orgyntra.Entities.SurveySecrets;
+using Orgyntra.Entities.Surveys;
+using Orgyntra.Entities.Teams;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
@@ -46,6 +54,9 @@ public class OrgyntraDbContext : AbpDbContext<OrgyntraDbContext>, IIdentityDbCon
     public DbSet<SurveyResultGroup> SurveyResultGroups { get; set; } = default!;
     public DbSet<SurveyTally> SurveyTallies { get; set; } = default!;
     public DbSet<SurveyComment> SurveyComments { get; set; } = default!;
+    public DbSet<AnalysisRun> AnalysisRuns { get; set; } = default!;
+    public DbSet<CommentTopic> CommentTopics { get; set; } = default!;
+    public DbSet<InsightTheme> InsightThemes { get; set; } = default!;
 
     public DbSet<IdentityUser> Users { get; set; } = default!;
     public DbSet<IdentityRole> Roles { get; set; } = default!;

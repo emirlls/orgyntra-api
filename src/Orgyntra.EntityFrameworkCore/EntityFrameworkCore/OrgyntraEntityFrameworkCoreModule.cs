@@ -1,9 +1,19 @@
-using Microsoft.Extensions.DependencyInjection;
 using System;
-using Orgyntra.Companies;
-using Orgyntra.Participation;
-using Orgyntra.Responses;
-using Orgyntra.Surveys;
+using Microsoft.Extensions.DependencyInjection;
+using Orgyntra.Entities.AnalysisRuns;
+using Orgyntra.Entities.CommentTopics;
+using Orgyntra.Entities.CompanyMembers;
+using Orgyntra.Entities.PendingResponses;
+using Orgyntra.Entities.SurveyInvitations;
+using Orgyntra.Entities.SurveyResults;
+using Orgyntra.Entities.SurveySecrets;
+using Orgyntra.Entities.Surveys;
+using Orgyntra.Entities.Teams;
+using Orgyntra.Repositories.AnalysisRuns;
+using Orgyntra.Repositories.CompanyMembers;
+using Orgyntra.Repositories.PendingResponses;
+using Orgyntra.Repositories.SurveyComments;
+using Orgyntra.Repositories.Surveys;
 using Volo.Abp.Domain.Entities.Events;
 using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
@@ -36,7 +46,9 @@ public class OrgyntraEntityFrameworkCoreModule : AbpModule
             options.AddRepository<SurveySecret, EfCoreRepository<OrgyntraDbContext, SurveySecret, Guid>>();
             options.AddRepository<SurveyResultGroup, EfCoreRepository<OrgyntraDbContext, SurveyResultGroup, Guid>>();
             options.AddRepository<SurveyTally, EfCoreRepository<OrgyntraDbContext, SurveyTally, Guid>>();
-            options.AddRepository<SurveyComment, EfCoreRepository<OrgyntraDbContext, SurveyComment, Guid>>();
+            options.AddRepository<SurveyComment, EfCoreSurveyCommentRepository>();
+            options.AddRepository<AnalysisRun, EfCoreAnalysisRunRepository>();
+            options.AddRepository<CommentTopic, EfCoreRepository<OrgyntraDbContext, CommentTopic, Guid>>();
             options.AddRepository<TeamMember, EfCoreRepository<OrgyntraDbContext, TeamMember>>();
         });
 

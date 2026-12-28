@@ -3,17 +3,10 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Orgyntra.Localization;
+using Orgyntra.Options;
 using Volo.Abp.DependencyInjection;
 
 namespace Orgyntra.Mailing;
-
-public class ClientOptions
-{
-    public const string Section = "App";
-
-    /// <summary>Address of the web client; links in e-mails lead there.</summary>
-    public string ClientUrl { get; set; } = default!;
-}
 
 /// <summary>
 /// Every e-mail the application writes, in the language of the request. Secrets stand after the # of a link, which

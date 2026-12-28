@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Orgyntra.Accounts;
-using Orgyntra.Mailing;
+using Orgyntra.Options;
 using Orgyntra.Permissions;
 using Volo.Abp.Application;
 using Volo.Abp.Authorization.Permissions;

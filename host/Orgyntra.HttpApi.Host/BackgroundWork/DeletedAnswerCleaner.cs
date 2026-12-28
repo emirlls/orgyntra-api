@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
-using Orgyntra.Responses;
+using Orgyntra.Repositories.PendingResponses;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Threading;
 using Volo.Abp.Uow;

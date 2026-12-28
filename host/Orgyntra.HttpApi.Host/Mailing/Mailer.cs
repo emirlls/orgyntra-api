@@ -8,6 +8,7 @@ using MailKit.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MimeKit;
+using Orgyntra.Constants;
 using Volo.Abp;
 using Volo.Abp.DependencyInjection;
 

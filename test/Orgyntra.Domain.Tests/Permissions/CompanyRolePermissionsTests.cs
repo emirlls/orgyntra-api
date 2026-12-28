@@ -1,5 +1,6 @@
 using System;
-using Orgyntra.Companies;
+using System.Linq;
+using Orgyntra.Enums.Companies;
 using Shouldly;
 using Xunit;
 
@@ -36,6 +37,11 @@ public class CompanyRolePermissionsTests
 
         CompanyRolePermissions.Of(CompanyRole.ReportViewer).ShouldBe([OrgyntraPermissions.Company.Default, OrgyntraPermissions.Company.ViewReports]);
     }
+
+    [Fact]
+    public void Only_the_admin_and_people_operations_review_themes()
+        => Enum.GetValues<CompanyRole>().Where(r => CompanyRolePermissions.Allows(r, OrgyntraPermissions.Company.ReviewThemes))
+            .ShouldBe([CompanyRole.CompanyAdmin, CompanyRole.PeopleOps]);
 
     [Fact]
     public void An_unknown_role_holds_nothing()

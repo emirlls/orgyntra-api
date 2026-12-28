@@ -24,7 +24,7 @@ namespace Orgyntra.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Orgyntra.Accounts.EmailTicket", b =>
+            modelBuilder.Entity("Orgyntra.Entities.AnalysisRuns.AnalysisRun", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -37,52 +37,90 @@ namespace Orgyntra.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("concurrency_stamp");
 
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)")
-                        .HasColumnName("email");
-
                     b.Property<string>("ExtraProperties")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("extra_properties");
 
-                    b.Property<DateTime>("IssuedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("issued_at");
-
-                    b.Property<string>("NormalizedEmail")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)")
-                        .HasColumnName("normalized_email");
-
-                    b.Property<int>("Purpose")
+                    b.Property<int>("FailedAttempts")
                         .HasColumnType("integer")
-                        .HasColumnName("purpose");
+                        .HasColumnName("failed_attempts");
 
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("token_hash");
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("model");
+
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
+                    b.Property<string>("PromptVersion")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("prompt_version");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
 
                     b.HasKey("Id")
-                        .HasName("pk_email_tickets");
+                        .HasName("pk_analysis_runs");
 
-                    b.HasIndex("TokenHash")
-                        .IsUnique()
-                        .HasDatabaseName("ix_email_tickets_token_hash");
+                    b.HasIndex("Status", "NextAttemptAt")
+                        .HasDatabaseName("ix_analysis_runs_status_next_attempt_at");
 
-                    b.HasIndex("Purpose", "NormalizedEmail")
-                        .IsUnique()
-                        .HasDatabaseName("ix_email_tickets_purpose_normalized_email");
-
-                    b.ToTable("email_tickets", (string)null);
+                    b.ToTable("analysis_runs", (string)null);
                 });
 
-            modelBuilder.Entity("Orgyntra.Companies.CompanyInvitation", b =>
+            modelBuilder.Entity("Orgyntra.Entities.CommentTopics.CommentTopic", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CommentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("comment_id");
+
+                    b.Property<int>("Sentiment")
+                        .HasColumnType("integer")
+                        .HasColumnName("sentiment");
+
+                    b.Property<Guid>("SurveyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("survey_id");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("Topic")
+                        .HasColumnType("integer")
+                        .HasColumnName("topic");
+
+                    b.HasKey("Id")
+                        .HasName("pk_comment_topics");
+
+                    b.HasIndex("SurveyId")
+                        .HasDatabaseName("ix_comment_topics_survey_id");
+
+                    b.HasIndex("CommentId", "Topic")
+                        .IsUnique()
+                        .HasDatabaseName("ix_comment_topics_comment_id_topic");
+
+                    b.ToTable("comment_topics", (string)null);
+                });
+
+            modelBuilder.Entity("Orgyntra.Entities.CompanyInvitations.CompanyInvitation", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -158,7 +196,7 @@ namespace Orgyntra.Migrations
                     b.ToTable("company_invitations", (string)null);
                 });
 
-            modelBuilder.Entity("Orgyntra.Companies.CompanyMember", b =>
+            modelBuilder.Entity("Orgyntra.Entities.CompanyMembers.CompanyMember", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -212,7 +250,7 @@ namespace Orgyntra.Migrations
                     b.ToTable("company_members", (string)null);
                 });
 
-            modelBuilder.Entity("Orgyntra.Companies.Department", b =>
+            modelBuilder.Entity("Orgyntra.Entities.Departments.Department", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -256,11 +294,73 @@ namespace Orgyntra.Migrations
                     b.ToTable("departments", (string)null);
                 });
 
-            modelBuilder.Entity("Orgyntra.Companies.Team", b =>
+            modelBuilder.Entity("Orgyntra.Entities.EmailTickets.EmailTicket", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("concurrency_stamp");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("extra_properties");
+
+                    b.Property<DateTime>("IssuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at");
+
+                    b.Property<string>("NormalizedEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("normalized_email");
+
+                    b.Property<int>("Purpose")
+                        .HasColumnType("integer")
+                        .HasColumnName("purpose");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_email_tickets");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_email_tickets_token_hash");
+
+                    b.HasIndex("Purpose", "NormalizedEmail")
+                        .IsUnique()
+                        .HasDatabaseName("ix_email_tickets_purpose_normalized_email");
+
+                    b.ToTable("email_tickets", (string)null);
+                });
+
+            modelBuilder.Entity("Orgyntra.Entities.InsightThemes.InsightTheme", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("CommentCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("comment_count");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
@@ -274,78 +374,49 @@ namespace Orgyntra.Migrations
                         .HasColumnType("text")
                         .HasColumnName("extra_properties");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("character varying(80)")
-                        .HasColumnName("name");
+                    b.Property<int>("Sentiment")
+                        .HasColumnType("integer")
+                        .HasColumnName("sentiment");
 
-                    b.Property<string>("NormalizedName")
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Summary")
                         .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("character varying(80)")
-                        .HasColumnName("normalized_name");
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("summary");
+
+                    b.Property<Guid>("SurveyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("survey_id");
 
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
-                    b.HasKey("Id")
-                        .HasName("pk_teams");
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("title");
 
-                    b.HasIndex("TenantId", "NormalizedName")
+                    b.Property<int>("Topic")
+                        .HasColumnType("integer")
+                        .HasColumnName("topic");
+
+                    b.HasKey("Id")
+                        .HasName("pk_insight_themes");
+
+                    b.HasIndex("SurveyId", "Topic", "Sentiment")
                         .IsUnique()
-                        .HasDatabaseName("ix_teams_tenant_id_normalized_name");
+                        .HasDatabaseName("ix_insight_themes_survey_id_topic_sentiment");
 
-                    b.ToTable("teams", (string)null);
+                    b.ToTable("insight_themes", (string)null);
                 });
 
-            modelBuilder.Entity("Orgyntra.Companies.TeamMember", b =>
-                {
-                    b.Property<Guid>("TeamId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("team_id");
-
-                    b.Property<Guid>("MemberId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("member_id");
-
-                    b.Property<Guid?>("TenantId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
-
-                    b.HasKey("TeamId", "MemberId")
-                        .HasName("pk_team_members");
-
-                    b.HasIndex("MemberId")
-                        .HasDatabaseName("ix_team_members_member_id");
-
-                    b.ToTable("team_members", (string)null);
-                });
-
-            modelBuilder.Entity("Orgyntra.Participation.SurveySecret", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("ProtectedKey")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("protected_key");
-
-                    b.Property<Guid?>("TenantId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_survey_secrets");
-
-                    b.ToTable("survey_secrets", (string)null);
-                });
-
-            modelBuilder.Entity("Orgyntra.Responses.PendingResponse", b =>
+            modelBuilder.Entity("Orgyntra.Entities.PendingResponses.PendingResponse", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -384,11 +455,61 @@ namespace Orgyntra.Migrations
                     b.ToTable("pending_responses", (string)null);
                 });
 
-            modelBuilder.Entity("Orgyntra.Responses.SurveyComment", b =>
+            modelBuilder.Entity("Orgyntra.Entities.SurveyInvitations.SurveyInvitation", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<int>("Audience")
+                        .HasColumnType("integer")
+                        .HasColumnName("audience");
+
+                    b.Property<Guid?>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<Guid>("SurveyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("survey_id");
+
+                    b.Property<Guid?>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_survey_invitations");
+
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("ix_survey_invitations_member_id");
+
+                    b.HasIndex("TeamId")
+                        .HasDatabaseName("ix_survey_invitations_team_id");
+
+                    b.HasIndex("SurveyId", "MemberId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_survey_invitations_survey_id_member_id");
+
+                    b.HasIndex("SurveyId", "TeamId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_survey_invitations_survey_id_team_id");
+
+                    b.ToTable("survey_invitations", (string)null);
+                });
+
+            modelBuilder.Entity("Orgyntra.Entities.SurveyResults.SurveyComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("IsSorted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_sorted");
 
                     b.Property<Guid>("QuestionId")
                         .HasColumnType("uuid")
@@ -416,7 +537,7 @@ namespace Orgyntra.Migrations
                     b.ToTable("survey_comments", (string)null);
                 });
 
-            modelBuilder.Entity("Orgyntra.Responses.SurveyResultGroup", b =>
+            modelBuilder.Entity("Orgyntra.Entities.SurveyResults.SurveyResultGroup", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -448,7 +569,7 @@ namespace Orgyntra.Migrations
                     b.ToTable("survey_result_groups", (string)null);
                 });
 
-            modelBuilder.Entity("Orgyntra.Responses.SurveyTally", b =>
+            modelBuilder.Entity("Orgyntra.Entities.SurveyResults.SurveyTally", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -487,7 +608,29 @@ namespace Orgyntra.Migrations
                     b.ToTable("survey_tallies", (string)null);
                 });
 
-            modelBuilder.Entity("Orgyntra.Surveys.Survey", b =>
+            modelBuilder.Entity("Orgyntra.Entities.SurveySecrets.SurveySecret", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ProtectedKey")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("protected_key");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_survey_secrets");
+
+                    b.ToTable("survey_secrets", (string)null);
+                });
+
+            modelBuilder.Entity("Orgyntra.Entities.Surveys.Survey", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -561,53 +704,7 @@ namespace Orgyntra.Migrations
                     b.ToTable("surveys", (string)null);
                 });
 
-            modelBuilder.Entity("Orgyntra.Surveys.SurveyInvitation", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<int>("Audience")
-                        .HasColumnType("integer")
-                        .HasColumnName("audience");
-
-                    b.Property<Guid?>("MemberId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("member_id");
-
-                    b.Property<Guid>("SurveyId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("survey_id");
-
-                    b.Property<Guid?>("TeamId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("team_id");
-
-                    b.Property<Guid?>("TenantId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_survey_invitations");
-
-                    b.HasIndex("MemberId")
-                        .HasDatabaseName("ix_survey_invitations_member_id");
-
-                    b.HasIndex("TeamId")
-                        .HasDatabaseName("ix_survey_invitations_team_id");
-
-                    b.HasIndex("SurveyId", "MemberId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_survey_invitations_survey_id_member_id");
-
-                    b.HasIndex("SurveyId", "TeamId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_survey_invitations_survey_id_team_id");
-
-                    b.ToTable("survey_invitations", (string)null);
-                });
-
-            modelBuilder.Entity("Orgyntra.Surveys.SurveyQuestion", b =>
+            modelBuilder.Entity("Orgyntra.Entities.Surveys.SurveyQuestion", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -648,7 +745,7 @@ namespace Orgyntra.Migrations
                     b.ToTable("survey_questions", (string)null);
                 });
 
-            modelBuilder.Entity("Orgyntra.Surveys.SurveyQuestionOption", b =>
+            modelBuilder.Entity("Orgyntra.Entities.Surveys.SurveyQuestionOption", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -675,6 +772,73 @@ namespace Orgyntra.Migrations
                         .HasDatabaseName("ix_survey_question_options_question_id");
 
                     b.ToTable("survey_question_options", (string)null);
+                });
+
+            modelBuilder.Entity("Orgyntra.Entities.Teams.Team", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("concurrency_stamp");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("extra_properties");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("normalized_name");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_teams");
+
+                    b.HasIndex("TenantId", "NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_teams_tenant_id_normalized_name");
+
+                    b.ToTable("teams", (string)null);
+                });
+
+            modelBuilder.Entity("Orgyntra.Entities.Teams.TeamMember", b =>
+                {
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("TeamId", "MemberId")
+                        .HasName("pk_team_members");
+
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("ix_team_members_member_id");
+
+                    b.ToTable("team_members", (string)null);
                 });
 
             modelBuilder.Entity("Volo.Abp.Identity.IdentityClaimType", b =>
@@ -2016,60 +2180,63 @@ namespace Orgyntra.Migrations
                     b.ToTable("tenant_connection_strings", (string)null);
                 });
 
-            modelBuilder.Entity("Orgyntra.Companies.CompanyInvitation", b =>
+            modelBuilder.Entity("Orgyntra.Entities.AnalysisRuns.AnalysisRun", b =>
                 {
-                    b.HasOne("Orgyntra.Companies.Department", null)
+                    b.HasOne("Orgyntra.Entities.Surveys.Survey", null)
+                        .WithOne()
+                        .HasForeignKey("Orgyntra.Entities.AnalysisRuns.AnalysisRun", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_analysis_runs_surveys_id");
+                });
+
+            modelBuilder.Entity("Orgyntra.Entities.CommentTopics.CommentTopic", b =>
+                {
+                    b.HasOne("Orgyntra.Entities.SurveyResults.SurveyComment", null)
+                        .WithMany()
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_comment_topics_survey_comments_comment_id");
+                });
+
+            modelBuilder.Entity("Orgyntra.Entities.CompanyInvitations.CompanyInvitation", b =>
+                {
+                    b.HasOne("Orgyntra.Entities.Departments.Department", null)
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_company_invitations_departments_department_id");
 
-                    b.HasOne("Orgyntra.Companies.Team", null)
+                    b.HasOne("Orgyntra.Entities.Teams.Team", null)
                         .WithMany()
                         .HasForeignKey("TeamId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_company_invitations_teams_team_id");
                 });
 
-            modelBuilder.Entity("Orgyntra.Companies.CompanyMember", b =>
+            modelBuilder.Entity("Orgyntra.Entities.CompanyMembers.CompanyMember", b =>
                 {
-                    b.HasOne("Orgyntra.Companies.Department", null)
+                    b.HasOne("Orgyntra.Entities.Departments.Department", null)
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_company_members_departments_department_id");
                 });
 
-            modelBuilder.Entity("Orgyntra.Companies.TeamMember", b =>
+            modelBuilder.Entity("Orgyntra.Entities.InsightThemes.InsightTheme", b =>
                 {
-                    b.HasOne("Orgyntra.Companies.CompanyMember", null)
+                    b.HasOne("Orgyntra.Entities.Surveys.Survey", null)
                         .WithMany()
-                        .HasForeignKey("MemberId")
+                        .HasForeignKey("SurveyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_team_members_company_members_member_id");
-
-                    b.HasOne("Orgyntra.Companies.Team", null)
-                        .WithMany()
-                        .HasForeignKey("TeamId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_team_members_teams_team_id");
+                        .HasConstraintName("fk_insight_themes_surveys_survey_id");
                 });
 
-            modelBuilder.Entity("Orgyntra.Participation.SurveySecret", b =>
+            modelBuilder.Entity("Orgyntra.Entities.PendingResponses.PendingResponse", b =>
                 {
-                    b.HasOne("Orgyntra.Surveys.Survey", null)
-                        .WithOne()
-                        .HasForeignKey("Orgyntra.Participation.SurveySecret", "Id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_survey_secrets_surveys_id");
-                });
-
-            modelBuilder.Entity("Orgyntra.Responses.PendingResponse", b =>
-                {
-                    b.HasOne("Orgyntra.Surveys.Survey", null)
+                    b.HasOne("Orgyntra.Entities.Surveys.Survey", null)
                         .WithMany()
                         .HasForeignKey("SurveyId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2077,9 +2244,31 @@ namespace Orgyntra.Migrations
                         .HasConstraintName("fk_pending_responses_surveys_survey_id");
                 });
 
-            modelBuilder.Entity("Orgyntra.Responses.SurveyComment", b =>
+            modelBuilder.Entity("Orgyntra.Entities.SurveyInvitations.SurveyInvitation", b =>
                 {
-                    b.HasOne("Orgyntra.Surveys.Survey", null)
+                    b.HasOne("Orgyntra.Entities.CompanyMembers.CompanyMember", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_survey_invitations_company_members_member_id");
+
+                    b.HasOne("Orgyntra.Entities.Surveys.Survey", null)
+                        .WithMany()
+                        .HasForeignKey("SurveyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_survey_invitations_surveys_survey_id");
+
+                    b.HasOne("Orgyntra.Entities.Teams.Team", null)
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_survey_invitations_teams_team_id");
+                });
+
+            modelBuilder.Entity("Orgyntra.Entities.SurveyResults.SurveyComment", b =>
+                {
+                    b.HasOne("Orgyntra.Entities.Surveys.Survey", null)
                         .WithMany()
                         .HasForeignKey("SurveyId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2087,9 +2276,9 @@ namespace Orgyntra.Migrations
                         .HasConstraintName("fk_survey_comments_surveys_survey_id");
                 });
 
-            modelBuilder.Entity("Orgyntra.Responses.SurveyResultGroup", b =>
+            modelBuilder.Entity("Orgyntra.Entities.SurveyResults.SurveyResultGroup", b =>
                 {
-                    b.HasOne("Orgyntra.Surveys.Survey", null)
+                    b.HasOne("Orgyntra.Entities.Surveys.Survey", null)
                         .WithMany()
                         .HasForeignKey("SurveyId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2097,9 +2286,9 @@ namespace Orgyntra.Migrations
                         .HasConstraintName("fk_survey_result_groups_surveys_survey_id");
                 });
 
-            modelBuilder.Entity("Orgyntra.Responses.SurveyTally", b =>
+            modelBuilder.Entity("Orgyntra.Entities.SurveyResults.SurveyTally", b =>
                 {
-                    b.HasOne("Orgyntra.Responses.SurveyResultGroup", null)
+                    b.HasOne("Orgyntra.Entities.SurveyResults.SurveyResultGroup", null)
                         .WithMany()
                         .HasForeignKey("GroupId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2107,31 +2296,19 @@ namespace Orgyntra.Migrations
                         .HasConstraintName("fk_survey_tallies_survey_result_groups_group_id");
                 });
 
-            modelBuilder.Entity("Orgyntra.Surveys.SurveyInvitation", b =>
+            modelBuilder.Entity("Orgyntra.Entities.SurveySecrets.SurveySecret", b =>
                 {
-                    b.HasOne("Orgyntra.Companies.CompanyMember", null)
-                        .WithMany()
-                        .HasForeignKey("MemberId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .HasConstraintName("fk_survey_invitations_company_members_member_id");
-
-                    b.HasOne("Orgyntra.Surveys.Survey", null)
-                        .WithMany()
-                        .HasForeignKey("SurveyId")
+                    b.HasOne("Orgyntra.Entities.Surveys.Survey", null)
+                        .WithOne()
+                        .HasForeignKey("Orgyntra.Entities.SurveySecrets.SurveySecret", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_survey_invitations_surveys_survey_id");
-
-                    b.HasOne("Orgyntra.Companies.Team", null)
-                        .WithMany()
-                        .HasForeignKey("TeamId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .HasConstraintName("fk_survey_invitations_teams_team_id");
+                        .HasConstraintName("fk_survey_secrets_surveys_id");
                 });
 
-            modelBuilder.Entity("Orgyntra.Surveys.SurveyQuestion", b =>
+            modelBuilder.Entity("Orgyntra.Entities.Surveys.SurveyQuestion", b =>
                 {
-                    b.HasOne("Orgyntra.Surveys.Survey", null)
+                    b.HasOne("Orgyntra.Entities.Surveys.Survey", null)
                         .WithMany("Questions")
                         .HasForeignKey("SurveyId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2139,14 +2316,31 @@ namespace Orgyntra.Migrations
                         .HasConstraintName("fk_survey_questions_surveys_survey_id");
                 });
 
-            modelBuilder.Entity("Orgyntra.Surveys.SurveyQuestionOption", b =>
+            modelBuilder.Entity("Orgyntra.Entities.Surveys.SurveyQuestionOption", b =>
                 {
-                    b.HasOne("Orgyntra.Surveys.SurveyQuestion", null)
+                    b.HasOne("Orgyntra.Entities.Surveys.SurveyQuestion", null)
                         .WithMany("Options")
                         .HasForeignKey("QuestionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_survey_question_options_survey_questions_question_id");
+                });
+
+            modelBuilder.Entity("Orgyntra.Entities.Teams.TeamMember", b =>
+                {
+                    b.HasOne("Orgyntra.Entities.CompanyMembers.CompanyMember", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_team_members_company_members_member_id");
+
+                    b.HasOne("Orgyntra.Entities.Teams.Team", null)
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_team_members_teams_team_id");
                 });
 
             modelBuilder.Entity("Volo.Abp.Identity.IdentityRoleClaim", b =>
@@ -2337,12 +2531,12 @@ namespace Orgyntra.Migrations
                         .HasConstraintName("fk_tenant_connection_strings_tenants_tenant_id");
                 });
 
-            modelBuilder.Entity("Orgyntra.Surveys.Survey", b =>
+            modelBuilder.Entity("Orgyntra.Entities.Surveys.Survey", b =>
                 {
                     b.Navigation("Questions");
                 });
 
-            modelBuilder.Entity("Orgyntra.Surveys.SurveyQuestion", b =>
+            modelBuilder.Entity("Orgyntra.Entities.Surveys.SurveyQuestion", b =>
                 {
                     b.Navigation("Options");
                 });
