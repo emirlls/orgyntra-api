@@ -36,17 +36,54 @@ public class SignUpTests(ApiFactory api) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task An_address_has_one_account_whatever_its_case()
+    public async Task An_address_with_an_account_is_told_so_only_by_mail()
     {
         var company = await api.OpenCompanyAsync();
-        var (companies, accounts) = (await CountCompaniesAsync(), await CountAccountsAsync());
+        var fresh = "yeni-adres@orgyntra.test";
+        // The link it used is gone, so nothing holds the second request back.
+        var known = await api.RequestSignUpAsync(company.AdminEmail.ToUpperInvariant());
+        var unknown = await api.RequestSignUpAsync(fresh);
 
-        var response = await api.SignUpAsync("Başka Şirket", company.AdminEmail.ToUpperInvariant());
+        known.StatusCode.ShouldBe(unknown.StatusCode);
+        (await known.Content.ReadAsStringAsync()).ShouldBe(await unknown.Content.ReadAsStringAsync());
+        api.Mailbox.To(company.AdminEmail).Last().Text.ShouldNotContain("#");
+        api.Mailbox.To(fresh).Single().Text.ShouldContain("/open-company#");
+    }
 
-        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        (await ErrorOfAsync(response)).ShouldContain(ErrorCodes.EmailTaken);
-        (await CountCompaniesAsync()).ShouldBe(companies);
-        (await CountAccountsAsync()).ShouldBe(accounts);
+    [Fact]
+    public async Task A_link_opens_one_company()
+    {
+        await api.RequestSignUpAsync("tek@orgyntra.test");
+        var token = api.Mailbox.TokenFor("tek@orgyntra.test");
+
+        (await api.CompleteSignUpAsync(token, "Tek Şirket")).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await api.CompleteSignUpAsync(token, "İkinci Şirket")).StatusCode.ShouldBe(HttpStatusCode.Gone);
+    }
+
+    [Fact]
+    public async Task Without_the_mail_no_account_is_opened()
+        => (await api.CompleteSignUpAsync(new string('a', 64), "Uydurma")).StatusCode.ShouldBe(HttpStatusCode.Gone);
+
+    [Fact]
+    public async Task Asking_again_at_once_sends_no_second_mail()
+    {
+        await api.RequestSignUpAsync("sabirsiz@orgyntra.test");
+        (await api.RequestSignUpAsync("sabirsiz@orgyntra.test")).IsSuccessStatusCode.ShouldBeTrue();
+
+        api.Mailbox.To("sabirsiz@orgyntra.test").Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Mails_are_written_in_the_language_of_the_visitor()
+    {
+        foreach (var (language, subject) in new[] { ("tr", "Orgyntra’da şirketinizi açın"), ("en", "Open your company on Orgyntra") })
+        {
+            var client = api.CreateClient();
+            client.DefaultRequestHeaders.Add("Accept-Language", language);
+            await client.PostAsJsonAsync("/api/app/sign-up/request", new { email = $"dil-{language}@orgyntra.test" });
+            api.Mailbox.To($"dil-{language}@orgyntra.test").Single().Subject.ShouldBe(subject);
+        }
     }
 
     [Fact]
@@ -60,6 +97,8 @@ public class SignUpTests(ApiFactory api) : IClassFixture<ApiFactory>
         (await ErrorOfAsync(response)).ShouldContain("10");
         (await CountCompaniesAsync()).ShouldBe(companies);
         (await CountAccountsAsync()).ShouldBe(accounts);
+        // The link is still good for another try.
+        (await api.CompleteSignUpAsync(api.Mailbox.TokenFor("zayif@orgyntra.test"), "Zayıf Parola")).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -73,11 +112,12 @@ public class SignUpTests(ApiFactory api) : IClassFixture<ApiFactory>
         (await ErrorOfAsync(response)).ShouldContain(ErrorCodes.CompanyNameTaken);
     }
 
-    [Theory]
-    [InlineData("", "gecerli@orgyntra.test")]
-    [InlineData("Şirket", "adres-degil")]
-    public async Task Missing_or_malformed_input_is_a_bad_request(string companyName, string email)
-        => (await api.SignUpAsync(companyName, email)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    [Fact]
+    public async Task Missing_or_malformed_input_is_a_bad_request()
+    {
+        (await api.SignUpAsync("", "gecerli@orgyntra.test")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await api.RequestSignUpAsync("adres-degil")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
 }
 
 public class ClosedSignUpTests(ClosedSignUpApiFactory api) : IClassFixture<ClosedSignUpApiFactory>
@@ -88,8 +128,9 @@ public class ClosedSignUpTests(ClosedSignUpApiFactory api) : IClassFixture<Close
         var status = await api.CreateClient().GetFromJsonAsync<JsonElement>("/api/app/sign-up");
         status.GetProperty("isOpen").GetBoolean().ShouldBeFalse();
 
-        var response = await api.SignUpAsync("Kapalı", "kapali@orgyntra.test");
+        var response = await api.RequestSignUpAsync("kapali@orgyntra.test");
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await response.Content.ReadAsStringAsync()).ShouldContain(ErrorCodes.SignUpClosed);
+        api.Mailbox.To("kapali@orgyntra.test").ShouldBeEmpty();
     }
 }

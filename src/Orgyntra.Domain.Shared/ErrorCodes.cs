@@ -13,5 +13,14 @@ public static class ErrorCodes
     public const string AlreadyInvited = "Orgyntra:Invitation:AlreadyInvited";
     public const string InvitationInvalid = "Orgyntra:Invitation:Invalid";
     public const string InvitationForOtherAddress = "Orgyntra:Invitation:OtherAddress";
+    public const string EmailLinkInvalid = "Orgyntra:EmailLink:Invalid";
+    public const string MailNotSent = "Orgyntra:Mail:NotSent";
+    public const string SurveyWrongStatus = "Orgyntra:Survey:WrongStatus";
+    public const string SurveyWithoutQuestions = "Orgyntra:Survey:WithoutQuestions";
+    public const string SurveyWithoutInvitees = "Orgyntra:Survey:WithoutInvitees";
+    public const string SurveyEndNotInFuture = "Orgyntra:Survey:EndNotInFuture";
+    public const string QuestionOptionsInvalid = "Orgyntra:Survey:QuestionOptionsInvalid";
+    public const string SurveyLinkInvalid = "Orgyntra:Survey:LinkInvalid";
+    public const string SurveyNotOpen = "Orgyntra:Survey:NotOpen";
     public const string SignUpClosed = "Orgyntra:SignUp:Closed";
 }

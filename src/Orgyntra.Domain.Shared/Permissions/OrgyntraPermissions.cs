@@ -12,6 +12,7 @@ public static class OrgyntraPermissions
         /// <summary>Members, departments and teams; needed to choose whom to invite to a survey.</summary>
         public const string ViewPeople = Group + ".ViewPeople";
         public const string ManagePeople = Group + ".ManagePeople";
+        public const string ManageSurveys = Group + ".ManageSurveys";
     }
 
     /// <summary>Permissions of the platform administrator, who has no access to a company's content.</summary>

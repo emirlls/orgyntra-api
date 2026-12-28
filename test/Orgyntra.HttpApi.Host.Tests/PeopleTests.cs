@@ -35,10 +35,15 @@ public class PeopleTests(ApiFactory api) : IClassFixture<ApiFactory>
         return JsonDocument.Parse(body).RootElement;
     }
 
-    private static async Task<string> InviteAsync(
+    private async Task<string> InviteAsync(
         HttpClient admin, string email, string role = "Employee", Guid? departmentId = null, Guid? teamId = null)
-        => (await ReadAsync(await admin.PostAsJsonAsync("/api/app/invitations", new { email, role, departmentId, teamId })))
-            .GetProperty("token").GetString()!;
+    {
+        var response = await admin.PostAsJsonAsync("/api/app/invitations", new { email, role, departmentId, teamId });
+        response.IsSuccessStatusCode.ShouldBeTrue();
+        // The administrator must not be able to open the invitation in the person's place.
+        (await response.Content.ReadAsStringAsync()).ShouldBeEmpty();
+        return api.Mailbox.TokenFor(email);
+    }
 
     private Task<HttpResponseMessage> SignUpAsync(string token, string password = ApiFactory.Password)
         => api.CreateClient().PostAsJsonAsync($"{Acceptance}/sign-up", new { token, name = "Mehmet", surname = "Demir", password });
@@ -103,17 +108,29 @@ public class PeopleTests(ApiFactory api) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Renewing_and_cancelling_stop_the_old_link()
+    public async Task Sending_again_and_cancelling_stop_the_old_link()
     {
         var (_, admin) = await OpenAsync();
-        var first = await InviteAsync(admin, NewEmail());
+        var email = NewEmail();
+        var first = await InviteAsync(admin, email);
         var id = (await ItemsAsync(admin, "invitations")).Single().GetProperty("id").GetGuid();
 
-        var second = (await ReadAsync(await admin.PostAsync($"/api/app/invitations/{id}/renew", null))).GetProperty("token").GetString()!;
+        (await admin.PostAsync($"/api/app/invitations/{id}/resend", null)).IsSuccessStatusCode.ShouldBeTrue();
+        var second = api.Mailbox.TokenFor(email);
         (await SignUpAsync(first)).StatusCode.ShouldBe(HttpStatusCode.Gone);
 
         (await admin.DeleteAsync($"/api/app/invitations/{id}")).IsSuccessStatusCode.ShouldBeTrue();
         (await SignUpAsync(second)).StatusCode.ShouldBe(HttpStatusCode.Gone);
+    }
+
+    [Fact]
+    public async Task A_mail_that_cannot_be_sent_is_reported()
+    {
+        var (_, admin) = await OpenAsync();
+        var email = NewEmail();
+        api.Mailbox.Refuse(email);
+
+        (await admin.PostAsJsonAsync("/api/app/invitations", new { email, role = "Employee" })).StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
     }
 
     [Fact]
@@ -124,7 +141,7 @@ public class PeopleTests(ApiFactory api) : IClassFixture<ApiFactory>
         await api.InsideAsync(async services =>
         {
             var invitations = services.GetRequiredService<IRepository<CompanyInvitation, Guid>>();
-            var invitation = await invitations.GetAsync(x => x.TokenHash == CompanyInvitation.Hash(token));
+            var invitation = await invitations.GetAsync(x => x.TokenHash == SecretToken.Hash(token));
             typeof(CompanyInvitation).GetProperty(nameof(CompanyInvitation.ExpiresAt))!.SetValue(invitation, DateTime.UtcNow.AddMinutes(-1));
             return await invitations.UpdateAsync(invitation);
         }, company.Id);

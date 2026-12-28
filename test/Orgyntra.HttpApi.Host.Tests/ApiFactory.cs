@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Orgyntra.Companies;
 using Orgyntra.Data;
 using Orgyntra.EntityFrameworkCore;
+using Orgyntra.Mailing;
 using Shouldly;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.EntityFrameworkCore;
@@ -34,6 +35,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     private readonly SqliteConnection _connection = new AbpUnitTestSqliteConnection("Data Source=:memory:");
 
+    public TestMailbox Mailbox { get; } = new();
+
     protected virtual bool SignUpIsOpen => true;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -44,10 +47,13 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Seed:AdminPassword", Password);
         builder.UseSetting("RequestLimits:SignUpsPerHour", "1000");
         builder.UseSetting("RequestLimits:SignInsPerMinute", "1000");
-        builder.UseSetting("RequestLimits:InvitationsPerMinute", "1000");
+        builder.UseSetting("RequestLimits:AcceptancesPerMinute", "1000");
+        builder.UseSetting("RequestLimits:InvitationsPerHour", "1000");
+        builder.UseSetting("RequestLimits:PasswordResetsPerHour", "1000");
         builder.ConfigureTestServices(services =>
         {
             services.Configure<AbpDbContextOptions>(options => options.Configure(context => context.DbContextOptions.UseSqlite(_connection)));
+            services.AddSingleton<IMailer>(Mailbox);
             services.Configure<AbpBackgroundWorkerOptions>(options => options.IsEnabled = false);
             services.AddAlwaysDisableUnitOfWorkTransaction();
         });
@@ -85,8 +91,18 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         => InsideAsync(services => services.GetRequiredService<ICompanyMemberRepository>()
             .InsertAsync(new CompanyMember(Guid.NewGuid(), companyId, userId, role)), companyId);
 
-    public Task<HttpResponseMessage> SignUpAsync(string companyName, string email, string password = Password)
-        => CreateClient().PostAsJsonAsync("/api/app/sign-up", new { companyName, name = "Ayşe", surname = "Yılmaz", email, password });
+    public Task<HttpResponseMessage> RequestSignUpAsync(string email)
+        => CreateClient().PostAsJsonAsync("/api/app/sign-up/request", new { email });
+
+    /// <summary>Asks for the link, takes it from the mailbox and opens the company with it.</summary>
+    public async Task<HttpResponseMessage> SignUpAsync(string companyName, string email, string password = Password)
+    {
+        (await RequestSignUpAsync(email)).IsSuccessStatusCode.ShouldBeTrue();
+        return await CompleteSignUpAsync(Mailbox.TokenFor(email), companyName, password);
+    }
+
+    public Task<HttpResponseMessage> CompleteSignUpAsync(string token, string companyName, string password = Password)
+        => CreateClient().PostAsJsonAsync("/api/app/sign-up", new { token, companyName, name = "Ayşe", surname = "Yılmaz", password });
 
     public async Task<HttpClient> SignInAsync(string email, Guid? companyId = null, string password = Password)
     {

@@ -14,7 +14,8 @@ public class OrgyntraPermissionDefinitionProvider : PermissionDefinitionProvider
         foreach (var permission in new[]
                  {
                      OrgyntraPermissions.Company.Default, OrgyntraPermissions.Company.Manage,
-                     OrgyntraPermissions.Company.ViewPeople, OrgyntraPermissions.Company.ManagePeople
+                     OrgyntraPermissions.Company.ViewPeople, OrgyntraPermissions.Company.ManagePeople,
+                     OrgyntraPermissions.Company.ManageSurveys
                  })
         {
             company.AddPermission(permission, Text(permission), MultiTenancySides.Tenant);

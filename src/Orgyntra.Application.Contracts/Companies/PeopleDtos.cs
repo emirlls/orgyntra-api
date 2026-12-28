@@ -98,25 +98,6 @@ public class InvitationDto
     public bool IsExpired { get; set; }
 }
 
-/// <summary>Given once, when the link is made; the token cannot be read again.</summary>
-public class InvitationLinkDto
-{
-    public Guid Id { get; set; }
-
-    public string Token { get; set; } = default!;
-
-    public DateTime ExpiresAt { get; set; }
-}
-
-/// <summary>The token travels in the body, never in an address that a server would log.</summary>
-public class InvitationTokenInput
-{
-    [Required]
-    [StringLength(128)]
-    [DisableAuditing]
-    public string Token { get; set; } = default!;
-}
-
 public class InvitationPreviewDto
 {
     public string CompanyName { get; set; } = default!;
@@ -127,7 +108,7 @@ public class InvitationPreviewDto
     public bool HasAccount { get; set; }
 }
 
-public class InvitationSignUpInput : InvitationTokenInput
+public class InvitationSignUpInput : EmailTokenInput
 {
     [Required]
     [StringLength(AccountConstants.NameMaxLength)]

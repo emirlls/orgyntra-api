@@ -20,9 +20,10 @@ public static class CompanyRolePermissions
             .. EveryMember,
             OrgyntraPermissions.Company.Manage,
             OrgyntraPermissions.Company.ViewPeople,
-            OrgyntraPermissions.Company.ManagePeople
+            OrgyntraPermissions.Company.ManagePeople,
+            OrgyntraPermissions.Company.ManageSurveys
         ],
-        [CompanyRole.PeopleOps] = [.. EveryMember, OrgyntraPermissions.Company.ViewPeople],
+        [CompanyRole.PeopleOps] = [.. EveryMember, OrgyntraPermissions.Company.ViewPeople, OrgyntraPermissions.Company.ManageSurveys],
         [CompanyRole.ReportViewer] = [.. EveryMember],
         [CompanyRole.Employee] = [.. EveryMember]
     };
