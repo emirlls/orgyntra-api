@@ -4,6 +4,7 @@ using Orgyntra.Companies;
 using Orgyntra.Participation;
 using Orgyntra.Responses;
 using Orgyntra.Surveys;
+using Volo.Abp.Domain.Entities.Events;
 using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.PostgreSql;
@@ -37,6 +38,14 @@ public class OrgyntraEntityFrameworkCoreModule : AbpModule
             options.AddRepository<SurveyTally, EfCoreRepository<OrgyntraDbContext, SurveyTally, Guid>>();
             options.AddRepository<SurveyComment, EfCoreRepository<OrgyntraDbContext, SurveyComment, Guid>>();
             options.AddRepository<TeamMember, EfCoreRepository<OrgyntraDbContext, TeamMember>>();
+        });
+
+        // Otherwise a department counts as changed when a member is put in it, and of two people invited to it at the
+        // same moment one fails. What really changes is updated by name.
+        Configure<AbpEntityChangeOptions>(options =>
+        {
+            options.UpdateAggregateRootWhenNavigationChanges = false;
+            options.PublishEntityUpdatedEventWhenNavigationChanges = false;
         });
 
         Configure<AbpDbContextOptions>(options =>

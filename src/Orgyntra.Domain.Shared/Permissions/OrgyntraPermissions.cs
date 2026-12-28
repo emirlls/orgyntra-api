@@ -13,6 +13,7 @@ public static class OrgyntraPermissions
         public const string ViewPeople = Group + ".ViewPeople";
         public const string ManagePeople = Group + ".ManagePeople";
         public const string ManageSurveys = Group + ".ManageSurveys";
+        public const string ViewReports = Group + ".ViewReports";
     }
 
     /// <summary>Permissions of the platform administrator, who has no access to a company's content.</summary>

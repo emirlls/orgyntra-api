@@ -313,4 +313,20 @@ public class PeopleTests(ApiFactory api) : IClassFixture<ApiFactory>
 
         (await admin.PostAsJsonAsync("/api/app/invitations", new { email = NewEmail(), role = 99 })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
+
+    [Fact]
+    public async Task Putting_people_in_a_department_does_not_change_the_department()
+    {
+        var company = await api.OpenCompanyAsync();
+        var admin = await api.SignInAsync(company.AdminEmail, company.Id);
+        var id = await CreateUnitAsync(admin, "departments", "Yazılım");
+        Task<string> StampAsync() => api.InsideAsync(
+            async s => (await s.GetRequiredService<IRepository<Department, Guid>>().GetAsync(id)).ConcurrencyStamp, company.Id);
+        var before = await StampAsync();
+
+        (await SignUpAsync(await InviteAsync(admin, NewEmail(), departmentId: id))).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // A new stamp would refuse someone else who is being invited to it at the same moment.
+        (await StampAsync()).ShouldBe(before);
+    }
 }
