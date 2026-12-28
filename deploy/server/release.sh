@@ -35,8 +35,8 @@ if ! start; then
   exit 1
 fi
 
-# The running version and the one before it stay.
+# The running version and the one before it stay; often there is nothing else, which grep reports as a failure.
 for image in orgyntra-api orgyntra-ai; do
-  docker image ls "$image" --format '{{.Tag}}' | grep -vxF -e "$tag" -e "$previous" | sed "s/^/$image:/" | xargs -r docker image rm > /dev/null
+  docker image ls "$image" --format '{{.Tag}}' | { grep -vxF -e "$tag" -e "$previous" || true; } | sed "s/^/$image:/" | xargs -r docker image rm > /dev/null
 done
 echo "$tag is running."
