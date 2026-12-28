@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Orgyntra.Entities.CommentTopics;
 using Orgyntra.Entities.PendingResponses;
 using Orgyntra.Entities.SurveyResults;
 using Orgyntra.Entities.Surveys;
@@ -50,7 +51,8 @@ public class BoundaryTests
     [InlineData(typeof(PendingResponse), "AnswersJson DepartmentId Id Pseudonym SurveyId TenantId")]
     [InlineData(typeof(SurveyResultGroup), "Department Id ResponseCount SurveyId TenantId")]
     [InlineData(typeof(SurveyTally), "Count GroupId Id Number OptionId QuestionId TenantId")]
-    [InlineData(typeof(SurveyComment), "Id QuestionId SurveyId TenantId Text")]
+    [InlineData(typeof(SurveyComment), "Id IsSorted QuestionId SurveyId TenantId Text")]
+    [InlineData(typeof(CommentTopic), "CommentId Id Sentiment SurveyId TenantId Topic")]
     public void Stored_answers_hold_no_account_or_time(Type entity, string properties)
         => string.Join(' ', entity.GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal)).ShouldBe(properties);
 

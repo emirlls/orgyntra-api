@@ -1,9 +1,4 @@
 using System;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.EntityFrameworkCore;

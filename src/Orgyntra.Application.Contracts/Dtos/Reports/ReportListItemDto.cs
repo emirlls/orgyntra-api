@@ -14,4 +14,7 @@ public class ReportListItemDto
 
     /// <summary>Can be more than were invited in the end: answers of someone uninvited later still count.</summary>
     public int ResponseCount { get; set; }
+
+    /// <summary>Drafts that wait for a decision; none are counted for someone who may not make it.</summary>
+    public int ThemesToReview { get; set; }
 }

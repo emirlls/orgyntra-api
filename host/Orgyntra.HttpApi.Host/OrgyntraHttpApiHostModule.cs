@@ -17,8 +17,10 @@ using OpenIddict.Server.AspNetCore;
 using OpenIddict.Validation.AspNetCore;
 using Orgyntra.BackgroundWork;
 using Orgyntra.Constants;
+using Orgyntra.DomainServices.Insights;
 using Orgyntra.EntityFrameworkCore;
 using Orgyntra.HealthChecks;
+using Orgyntra.Insights;
 using Orgyntra.Mailing;
 using Orgyntra.MultiTenancy;
 using Orgyntra.Security;
@@ -114,12 +116,14 @@ public class OrgyntraHttpApiHostModule : AbpModule
             options.Map(ErrorCodes.SurveyLinkInvalid, HttpStatusCode.NotFound);
             options.Map(ErrorCodes.AnswersInvalid, HttpStatusCode.BadRequest);
             options.Map(ErrorCodes.SurveyNotOpen, HttpStatusCode.Conflict);
+            options.Map(ErrorCodes.AnalysisWrongStatus, HttpStatusCode.Conflict);
         });
 
         ConfigureSignIn(services, configuration);
         ConfigureProxyHeaders(configuration);
         ConfigureSwagger(services);
         ConfigureMail(services, configuration);
+        ConfigureInsights(services, configuration);
         services.AddRequestLimits(configuration);
         services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
@@ -181,6 +185,26 @@ public class OrgyntraHttpApiHostModule : AbpModule
         Configure<MailOptions>(section);
     }
 
+    /// <summary>Without an address nothing is analysed: written answers wait, and everything else works.</summary>
+    private void ConfigureInsights(IServiceCollection services, IConfiguration configuration)
+    {
+        var section = configuration.GetSection(InsightOptions.Section);
+        var options = section.Get<InsightOptions>() ?? new InsightOptions();
+        if (options.ServiceUrl is { Length: > 0 } && string.IsNullOrWhiteSpace(options.ApiKey))
+        {
+            throw new InvalidOperationException("Insights:ApiKey must be set together with Insights:ServiceUrl.");
+        }
+
+        Configure<InsightOptions>(section);
+        services.AddHttpClient<IInsightModel, HttpInsightModel>(client =>
+        {
+            client.BaseAddress = new Uri(options.ServiceUrl is { Length: > 0 } url ? url : "http://localhost");
+            client.DefaultRequestHeaders.Add("X-Api-Key", options.ApiKey);
+            // Two attempts at a theme on a server without a graphics card.
+            client.Timeout = TimeSpan.FromMinutes(15);
+        });
+    }
+
     /// <summary>Only when nginx is in front, which overwrites these headers; otherwise a caller could make them up.</summary>
     private void ConfigureProxyHeaders(IConfiguration configuration)
     {
@@ -209,6 +233,8 @@ public class OrgyntraHttpApiHostModule : AbpModule
         await context.AddBackgroundWorkerAsync<SurveyCloser>();
         await context.AddBackgroundWorkerAsync<EmailTicketCleaner>();
         await context.AddBackgroundWorkerAsync<DeletedAnswerCleaner>();
+        await context.AddBackgroundWorkerAsync<NightlyAnalyzer>();
+        await context.AddBackgroundWorkerAsync<OldCommentCleaner>();
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)

@@ -28,6 +28,8 @@ services:
       App__ClientUrl: http://localhost:5174
       Auth__RequireHttps: "false"
       Auth__CertificatePassphrase: ${CERTIFICATE_PASSPHRASE:?set it in .env}
+      Insights__ServiceUrl: http://ai:8090
+      Insights__ApiKey: ${AI_API_KEY:?set it in .env}
       Seed__AdminEmail: ${ADMIN_EMAIL:?set it in .env}
       Seed__AdminPassword: ${ADMIN_PASSWORD:?set it in .env}
       Mail__Host: ${MAIL_HOST:?set it in .env}
@@ -43,6 +45,17 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  # Reached only by the API. Ollama itself runs outside of this file.
+  ai:
+    build: ai
+    environment:
+      AI_API_KEY: ${AI_API_KEY}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    mem_limit: 512m
 
 volumes:
   postgres:

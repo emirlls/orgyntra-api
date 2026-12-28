@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Orgyntra.Constants;
+using Orgyntra.DomainServices.Insights;
 using Orgyntra.DomainServices.Participation;
 using Orgyntra.DomainServices.Responses;
 using Orgyntra.Entities.Departments;
@@ -25,6 +26,7 @@ public class SurveyDesk : DomainService
     private readonly IRepository<Department, Guid> _departments;
     private readonly ParticipationDesk _participation;
     private readonly ResponseDesk _responses;
+    private readonly AnalysisQueue _analysisQueue;
     private readonly IPendingResponseRepository _pending;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
 
@@ -34,6 +36,7 @@ public class SurveyDesk : DomainService
         IRepository<Department, Guid> departments,
         ParticipationDesk participation,
         ResponseDesk responses,
+        AnalysisQueue analysisQueue,
         IPendingResponseRepository pending,
         IUnitOfWorkManager unitOfWorkManager)
     {
@@ -42,6 +45,7 @@ public class SurveyDesk : DomainService
         _departments = departments;
         _participation = participation;
         _responses = responses;
+        _analysisQueue = analysisQueue;
         _pending = pending;
         _unitOfWorkManager = unitOfWorkManager;
     }
@@ -73,6 +77,7 @@ public class SurveyDesk : DomainService
         await _participation.ForgetSecretAsync(surveyId);
         await _surveys.UpdateAsync(survey, autoSave: true);
         await _invitations.DeleteAsync(x => x.SurveyId == surveyId && x.Audience == SurveyAudience.Link, autoSave: true);
+        await _analysisQueue.AddAsync(surveyId);
         _unitOfWorkManager.Current?.OnCompleted(PurgeAsync);
     }
 

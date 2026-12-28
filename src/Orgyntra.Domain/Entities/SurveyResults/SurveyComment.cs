@@ -15,6 +15,9 @@ public class SurveyComment : Entity<Guid>, IMultiTenant
 
     public string Text { get; private set; } = default!;
 
+    /// <summary>Its topics have been looked for; there may be none.</summary>
+    public bool IsSorted { get; private set; }
+
     protected SurveyComment()
     {
     }
@@ -26,4 +29,6 @@ public class SurveyComment : Entity<Guid>, IMultiTenant
         QuestionId = questionId;
         Text = text;
     }
+
+    public void MarkSorted() => IsSorted = true;
 }

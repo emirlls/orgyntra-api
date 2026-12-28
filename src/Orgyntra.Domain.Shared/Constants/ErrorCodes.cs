@@ -23,5 +23,6 @@ public static class ErrorCodes
     public const string SurveyLinkInvalid = "Orgyntra:Survey:LinkInvalid";
     public const string AnswersInvalid = "Orgyntra:Survey:AnswersInvalid";
     public const string SurveyNotOpen = "Orgyntra:Survey:NotOpen";
+    public const string AnalysisWrongStatus = "Orgyntra:Analysis:WrongStatus";
     public const string SignUpClosed = "Orgyntra:SignUp:Closed";
 }

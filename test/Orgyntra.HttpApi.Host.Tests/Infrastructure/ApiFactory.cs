@@ -13,6 +13,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Orgyntra.Data;
+using Orgyntra.DomainServices.Insights;
 using Orgyntra.Entities.CompanyMembers;
 using Orgyntra.EntityFrameworkCore;
 using Orgyntra.Enums.Companies;
@@ -38,6 +39,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public TestMailbox Mailbox { get; } = new();
 
+    public TestInsightModel Model { get; } = new();
+
     protected virtual bool SignUpIsOpen => true;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -55,6 +58,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.Configure<AbpDbContextOptions>(options => options.Configure(context => context.DbContextOptions.UseSqlite(_connection)));
             services.AddSingleton<IMailer>(Mailbox);
+            services.AddSingleton<IInsightModel>(Model);
             services.Configure<AbpBackgroundWorkerOptions>(options => options.IsEnabled = false);
             services.AddAlwaysDisableUnitOfWorkTransaction();
         });

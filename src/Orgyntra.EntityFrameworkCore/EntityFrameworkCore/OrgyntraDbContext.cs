@@ -1,8 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Orgyntra.Entities.AnalysisRuns;
+using Orgyntra.Entities.CommentTopics;
 using Orgyntra.Entities.CompanyInvitations;
 using Orgyntra.Entities.CompanyMembers;
 using Orgyntra.Entities.Departments;
 using Orgyntra.Entities.EmailTickets;
+using Orgyntra.Entities.InsightThemes;
 using Orgyntra.Entities.PendingResponses;
 using Orgyntra.Entities.SurveyInvitations;
 using Orgyntra.Entities.SurveyResults;
@@ -51,6 +54,9 @@ public class OrgyntraDbContext : AbpDbContext<OrgyntraDbContext>, IIdentityDbCon
     public DbSet<SurveyResultGroup> SurveyResultGroups { get; set; } = default!;
     public DbSet<SurveyTally> SurveyTallies { get; set; } = default!;
     public DbSet<SurveyComment> SurveyComments { get; set; } = default!;
+    public DbSet<AnalysisRun> AnalysisRuns { get; set; } = default!;
+    public DbSet<CommentTopic> CommentTopics { get; set; } = default!;
+    public DbSet<InsightTheme> InsightThemes { get; set; } = default!;
 
     public DbSet<IdentityUser> Users { get; set; } = default!;
     public DbSet<IdentityRole> Roles { get; set; } = default!;

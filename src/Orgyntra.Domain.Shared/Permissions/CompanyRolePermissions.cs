@@ -22,11 +22,16 @@ public static class CompanyRolePermissions
             OrgyntraPermissions.Company.ViewPeople,
             OrgyntraPermissions.Company.ManagePeople,
             OrgyntraPermissions.Company.ManageSurveys,
-            OrgyntraPermissions.Company.ViewReports
+            OrgyntraPermissions.Company.ViewReports,
+            OrgyntraPermissions.Company.ReviewThemes
         ],
         [CompanyRole.PeopleOps] = 
         [
-            .. EveryMember, OrgyntraPermissions.Company.ViewPeople, OrgyntraPermissions.Company.ManageSurveys, OrgyntraPermissions.Company.ViewReports
+            .. EveryMember,
+            OrgyntraPermissions.Company.ViewPeople,
+            OrgyntraPermissions.Company.ManageSurveys,
+            OrgyntraPermissions.Company.ViewReports,
+            OrgyntraPermissions.Company.ReviewThemes
         ],
         [CompanyRole.ReportViewer] = [.. EveryMember, OrgyntraPermissions.Company.ViewReports],
         [CompanyRole.Employee] = [.. EveryMember]
