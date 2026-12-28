@@ -3,11 +3,13 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Orgyntra.Constants;
+using Orgyntra.DomainServices.Audit;
 using Orgyntra.DomainServices.Insights;
 using Orgyntra.DomainServices.Participation;
 using Orgyntra.DomainServices.Responses;
 using Orgyntra.Entities.Departments;
 using Orgyntra.Entities.SurveyInvitations;
+using Orgyntra.Enums.Audit;
 using Orgyntra.Enums.Surveys;
 using Orgyntra.Repositories.PendingResponses;
 using Orgyntra.Repositories.Surveys;
@@ -29,6 +31,7 @@ public class SurveyDesk : DomainService
     private readonly AnalysisQueue _analysisQueue;
     private readonly IPendingResponseRepository _pending;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
+    private readonly AuditTrail _audit;
 
     public SurveyDesk(
         ISurveyRepository surveys,
@@ -38,7 +41,8 @@ public class SurveyDesk : DomainService
         ResponseDesk responses,
         AnalysisQueue analysisQueue,
         IPendingResponseRepository pending,
-        IUnitOfWorkManager unitOfWorkManager)
+        IUnitOfWorkManager unitOfWorkManager,
+        AuditTrail audit)
     {
         _surveys = surveys;
         _invitations = invitations;
@@ -48,6 +52,7 @@ public class SurveyDesk : DomainService
         _analysisQueue = analysisQueue;
         _pending = pending;
         _unitOfWorkManager = unitOfWorkManager;
+        _audit = audit;
     }
 
     public async Task PublishAsync(Guid surveyId)
@@ -61,6 +66,7 @@ public class SurveyDesk : DomainService
 
         await _surveys.UpdateAsync(survey, autoSave: true);
         await _participation.CreateSecretAsync(surveyId);
+        await _audit.RecordAsync(AuditAction.SurveyPublished, survey.Title);
     }
 
     /// <summary>
@@ -78,6 +84,7 @@ public class SurveyDesk : DomainService
         await _surveys.UpdateAsync(survey, autoSave: true);
         await _invitations.DeleteAsync(x => x.SurveyId == surveyId && x.Audience == SurveyAudience.Link, autoSave: true);
         await _analysisQueue.AddAsync(surveyId);
+        await _audit.RecordAsync(AuditAction.SurveyClosed, survey.Title);
         _unitOfWorkManager.Current?.OnCompleted(PurgeAsync);
     }
 

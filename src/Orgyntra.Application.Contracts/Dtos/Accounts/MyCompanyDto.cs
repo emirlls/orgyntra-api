@@ -11,4 +11,7 @@ public class MyCompanyDto
     public string Name { get; set; } = default!;
 
     public CompanyRole Role { get; set; }
+
+    /// <summary>The platform has shut the company; every request to it is refused.</summary>
+    public bool IsSuspended { get; set; }
 }

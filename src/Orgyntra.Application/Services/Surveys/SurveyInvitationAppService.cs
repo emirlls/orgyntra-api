@@ -2,11 +2,13 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using Orgyntra.DomainServices.Audit;
 using Orgyntra.DomainServices.Responses;
 using Orgyntra.DomainServices.Surveys;
 using Orgyntra.Dtos.Surveys;
 using Orgyntra.Entities.SurveyInvitations;
 using Orgyntra.Entities.Teams;
+using Orgyntra.Enums.Audit;
 using Orgyntra.Enums.Surveys;
 using Orgyntra.Permissions;
 using Orgyntra.Repositories.CompanyMembers;
@@ -25,6 +27,7 @@ public class SurveyInvitationAppService : OrgyntraAppService, ISurveyInvitationA
     private readonly ICompanyMemberRepository _members;
     private readonly SurveyInvitationDesk _desk;
     private readonly ResponseDesk _responses;
+    private readonly AuditTrail _audit;
 
     public SurveyInvitationAppService(
         ISurveyRepository surveys,
@@ -32,7 +35,7 @@ public class SurveyInvitationAppService : OrgyntraAppService, ISurveyInvitationA
         IRepository<Team, Guid> teams,
         ICompanyMemberRepository members,
         SurveyInvitationDesk desk,
-        ResponseDesk responses)
+        ResponseDesk responses, AuditTrail audit)
     {
         _surveys = surveys;
         _invitations = invitations;
@@ -40,6 +43,7 @@ public class SurveyInvitationAppService : OrgyntraAppService, ISurveyInvitationA
         _members = members;
         _desk = desk;
         _responses = responses;
+        _audit = audit;
     }
 
     public async Task<SurveyInviteesDto> GetAsync(Guid id)
@@ -77,6 +81,7 @@ public class SurveyInvitationAppService : OrgyntraAppService, ISurveyInvitationA
         var survey = await _surveys.GetAsync(id);
         survey.RenewInviteCode();
         await _surveys.UpdateAsync(survey);
+        await _audit.RecordAsync(AuditAction.SurveyLinkRenewed, survey.Title);
     }
 
     public async Task RemoveLinkAsync(Guid id)
@@ -84,5 +89,6 @@ public class SurveyInvitationAppService : OrgyntraAppService, ISurveyInvitationA
         var survey = await _surveys.GetAsync(id);
         survey.RemoveInviteCode();
         await _surveys.UpdateAsync(survey);
+        await _audit.RecordAsync(AuditAction.SurveyLinkRemoved, survey.Title);
     }
 }

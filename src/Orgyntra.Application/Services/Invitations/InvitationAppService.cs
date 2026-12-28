@@ -50,13 +50,11 @@ public class InvitationAppService : OrgyntraAppService, IInvitationAppService
 
     public async Task ResendAsync(Guid id)
     {
-        var invitation = await _invitations.GetAsync(id);
-        var token = invitation.IssueToken(Clock.Now);
-        await _invitations.UpdateAsync(invitation, autoSave: true);
+        var (invitation, token) = await _door.RenewInvitationAsync(id);
         await SendAsync(invitation, token);
     }
 
-    public async Task CancelAsync(Guid id) => await _invitations.DeleteAsync(await _invitations.GetAsync(id));
+    public Task CancelAsync(Guid id) => _door.CancelInvitationAsync(id);
 
     /// <summary>When the mail is not taken, the error undoes the invitation as well.</summary>
     private async Task SendAsync(CompanyInvitation invitation, string token)

@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -41,9 +43,22 @@ public static class RequestLimits
                 return rule is null
                     ? RateLimitPartition.GetNoLimiter("other")
                     : RateLimitPartition.GetFixedWindowLimiter(
-                        $"{rule.Name}:{context.Connection.RemoteIpAddress}",
+                        $"{rule.Name}:{Network(context.Connection.RemoteIpAddress)}",
                         _ => new FixedWindowRateLimiterOptions { PermitLimit = rule.Permits, Window = rule.Window });
             });
         });
+    }
+
+    /// <summary>One IPv6 connection has a whole /64 of addresses to choose from, so those count as one.</summary>
+    public static string Network(IPAddress? address)
+    {
+        if (address is not { AddressFamily: AddressFamily.InterNetworkV6, IsIPv4MappedToIPv6: false })
+        {
+            return address?.MapToIPv4().ToString() ?? "unknown";
+        }
+
+        var bytes = address.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new IPAddress(bytes).ToString();
     }
 }

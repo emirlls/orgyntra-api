@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Extensions.DependencyInjection;
 using Orgyntra.Entities.AnalysisRuns;
+using Orgyntra.Entities.AuditEntries;
 using Orgyntra.Entities.CommentTopics;
 using Orgyntra.Entities.CompanyMembers;
 using Orgyntra.Entities.PendingResponses;
@@ -10,6 +11,7 @@ using Orgyntra.Entities.SurveySecrets;
 using Orgyntra.Entities.Surveys;
 using Orgyntra.Entities.Teams;
 using Orgyntra.Repositories.AnalysisRuns;
+using Orgyntra.Repositories.AuditEntries;
 using Orgyntra.Repositories.CompanyMembers;
 using Orgyntra.Repositories.PendingResponses;
 using Orgyntra.Repositories.SurveyComments;
@@ -48,6 +50,7 @@ public class OrgyntraEntityFrameworkCoreModule : AbpModule
             options.AddRepository<SurveyTally, EfCoreRepository<OrgyntraDbContext, SurveyTally, Guid>>();
             options.AddRepository<SurveyComment, EfCoreSurveyCommentRepository>();
             options.AddRepository<AnalysisRun, EfCoreAnalysisRunRepository>();
+            options.AddRepository<AuditEntry, EfCoreAuditEntryRepository>();
             options.AddRepository<CommentTopic, EfCoreRepository<OrgyntraDbContext, CommentTopic, Guid>>();
             options.AddRepository<TeamMember, EfCoreRepository<OrgyntraDbContext, TeamMember>>();
         });

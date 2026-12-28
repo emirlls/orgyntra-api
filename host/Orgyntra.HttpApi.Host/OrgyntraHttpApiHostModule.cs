@@ -26,6 +26,11 @@ using Orgyntra.MultiTenancy;
 using Orgyntra.Security;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.ExceptionHandling;
+using Volo.Abp.AspNetCore.Mvc;
+using Volo.Abp.AspNetCore.Mvc.ApiExploring;
+using Volo.Abp.AspNetCore.Mvc.ApplicationConfigurations;
+using Volo.Abp.AspNetCore.Mvc.Localization;
+using Volo.Abp.AspNetCore.Mvc.ProxyScripting;
 using Volo.Abp.AspNetCore.Serilog;
 using Volo.Abp.Auditing;
 using Volo.Abp.Autofac;
@@ -34,6 +39,7 @@ using Volo.Abp.Identity.AspNetCore;
 using Volo.Abp.Modularity;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.OpenIddict;
+using Volo.Abp.SecurityLog;
 using Volo.Abp.Swashbuckle;
 using Volo.Abp.Timing;
 
@@ -93,13 +99,25 @@ public class OrgyntraHttpApiHostModule : AbpModule
             options.TenantResolvers.Add(new MemberCompanyResolver());
         });
 
-        // ABP's default audit store writes the user, address and parameters of each request to the log. An audit trail
-        // of administrative actions needs its own store that leaves answers out; until then nothing is recorded.
+        // ABP's own auditing writes the user, address and parameters of each request, answers included. Administrative
+        // actions are written down by AuditTrail instead.
         Configure<AbpAuditingOptions>(options => options.IsEnabled = false);
+        // Otherwise the address, browser and time of each sign-in stay in the database.
+        Configure<AbpSecurityLogOptions>(options => options.IsEnabled = false);
+
+        // Open to everyone, and nothing here uses them: they describe the whole API, its permissions and settings.
+        Configure<AbpAspNetCoreMvcOptions>(options => options.ControllersToRemove.UnionWith(
+        [
+            typeof(AbpApiDefinitionController), typeof(AbpServiceProxyScriptController),
+            typeof(AbpApplicationConfigurationController), typeof(AbpApplicationConfigurationScriptController),
+            typeof(AbpApplicationLocalizationController), typeof(AbpApplicationLocalizationScriptController),
+            typeof(AbpLanguagesController)
+        ]));
 
         Configure<AbpExceptionHttpStatusCodeOptions>(options =>
         {
             options.Map(ErrorCodes.CompanyNameTaken, HttpStatusCode.Conflict);
+            options.Map(ErrorCodes.CompanyHasMembers, HttpStatusCode.Conflict);
             options.Map(ErrorCodes.EmailTaken, HttpStatusCode.Conflict);
             options.Map(ErrorCodes.UnitNameTaken, HttpStatusCode.Conflict);
             options.Map(ErrorCodes.LastAdmin, HttpStatusCode.Conflict);
@@ -235,6 +253,7 @@ public class OrgyntraHttpApiHostModule : AbpModule
         await context.AddBackgroundWorkerAsync<DeletedAnswerCleaner>();
         await context.AddBackgroundWorkerAsync<NightlyAnalyzer>();
         await context.AddBackgroundWorkerAsync<OldCommentCleaner>();
+        await context.AddBackgroundWorkerAsync<OldAuditEntryCleaner>();
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
@@ -249,6 +268,7 @@ public class OrgyntraHttpApiHostModule : AbpModule
 
         // After the forwarded headers, so the limits count the visitor's address and not the proxy's.
         app.UseRateLimiter();
+        app.UseResponseHeaders();
         app.UseAbpRequestLocalization();
         app.UseRouting();
         app.UseCors();
