@@ -2,12 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using Orgyntra.Companies;
+using Orgyntra.Participation;
+using Orgyntra.Responses;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Uow;
 
 namespace Orgyntra.Surveys;
 
@@ -18,17 +22,32 @@ public class SurveyDesk : DomainService
     private readonly IRepository<SurveyInvitation, Guid> _invitations;
     private readonly ICompanyMemberRepository _members;
     private readonly IRepository<Team, Guid> _teams;
+    private readonly IRepository<Department, Guid> _departments;
+    private readonly ParticipationDesk _participation;
+    private readonly ResponseDesk _responses;
+    private readonly IPendingResponseRepository _pending;
+    private readonly IUnitOfWorkManager _unitOfWorkManager;
 
     public SurveyDesk(
         ISurveyRepository surveys,
         IRepository<SurveyInvitation, Guid> invitations,
         ICompanyMemberRepository members,
-        IRepository<Team, Guid> teams)
+        IRepository<Team, Guid> teams,
+        IRepository<Department, Guid> departments,
+        ParticipationDesk participation,
+        ResponseDesk responses,
+        IPendingResponseRepository pending,
+        IUnitOfWorkManager unitOfWorkManager)
     {
         _surveys = surveys;
         _invitations = invitations;
         _members = members;
         _teams = teams;
+        _departments = departments;
+        _participation = participation;
+        _responses = responses;
+        _pending = pending;
+        _unitOfWorkManager = unitOfWorkManager;
     }
 
     public async Task PublishAsync(Guid surveyId)
@@ -41,15 +60,39 @@ public class SurveyDesk : DomainService
         }
 
         await _surveys.UpdateAsync(survey, autoSave: true);
+        await _participation.CreateSecretAsync(surveyId);
     }
 
-    /// <summary>Keeps how many were invited and forgets who came by the link.</summary>
+    /// <summary>
+    /// Keeps counts and loose comments. In one transaction it forgets who gave which answer, what led from accounts to
+    /// answers and who came by the link.
+    /// </summary>
     public async Task CloseAsync(Guid surveyId)
     {
+        await _surveys.LockAsync(surveyId, exclusive: true);
         var survey = await _surveys.GetAsync(surveyId);
-        survey.Close(await _surveys.CountInvitedAsync(surveyId), Clock.Now);
+        survey.Require(SurveyStatus.Published);
+        var departments = (await _departments.GetListAsync()).ToDictionary(d => d.Id, d => d.Name);
+        survey.Close(await _surveys.CountInvitedAsync(surveyId), await _responses.FinishAsync(survey, departments), Clock.Now);
+        await _participation.ForgetSecretAsync(surveyId);
         await _surveys.UpdateAsync(survey, autoSave: true);
         await _invitations.DeleteAsync(x => x.SurveyId == surveyId && x.Audience == SurveyAudience.Link, autoSave: true);
+        _unitOfWorkManager.Current?.OnCompleted(PurgeAsync);
+    }
+
+    /// <summary>After the transaction: the closing stands even when this fails, and it is repeated every hour.</summary>
+    private async Task PurgeAsync()
+    {
+        try
+        {
+            using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false);
+            await _pending.PurgeDeletedAsync();
+            await unitOfWork.CompleteAsync();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "Deleted responses are still in the database's files.");
+        }
     }
 
     /// <summary>Adds to those invited already; also while the survey is open.</summary>

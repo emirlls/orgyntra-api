@@ -9,4 +9,5 @@ public static class SurveyConstants
     public const int MinOptions = 2;
     public const int MaxOptions = 20;
     public const int OptionMaxLength = 120;
+    public const int AnswerMaxLength = 1000;
 }

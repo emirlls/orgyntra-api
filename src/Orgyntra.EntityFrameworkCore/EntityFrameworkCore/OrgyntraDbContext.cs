@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Orgyntra.Accounts;
 using Orgyntra.Companies;
+using Orgyntra.Participation;
+using Orgyntra.Responses;
 using Orgyntra.Surveys;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
@@ -39,6 +41,11 @@ public class OrgyntraDbContext : AbpDbContext<OrgyntraDbContext>, IIdentityDbCon
     public DbSet<EmailTicket> EmailTickets { get; set; } = default!;
     public DbSet<Survey> Surveys { get; set; } = default!;
     public DbSet<SurveyInvitation> SurveyInvitations { get; set; } = default!;
+    public DbSet<SurveySecret> SurveySecrets { get; set; } = default!;
+    public DbSet<PendingResponse> PendingResponses { get; set; } = default!;
+    public DbSet<SurveyResultGroup> SurveyResultGroups { get; set; } = default!;
+    public DbSet<SurveyTally> SurveyTallies { get; set; } = default!;
+    public DbSet<SurveyComment> SurveyComments { get; set; } = default!;
 
     public DbSet<IdentityUser> Users { get; set; } = default!;
     public DbSet<IdentityRole> Roles { get; set; } = default!;

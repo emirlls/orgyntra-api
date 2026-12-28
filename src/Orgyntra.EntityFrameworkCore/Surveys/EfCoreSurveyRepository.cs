@@ -22,6 +22,17 @@ public class EfCoreSurveyRepository : EfCoreRepository<OrgyntraDbContext, Survey
     public override async Task<IQueryable<Survey>> WithDetailsAsync()
         => (await GetQueryableAsync()).Include(x => x.Questions.OrderBy(q => q.Order)).ThenInclude(x => x.Options.OrderBy(o => o.Order));
 
+    public async Task LockAsync(Guid surveyId, bool exclusive, CancellationToken cancellationToken = default)
+    {
+        var database = (await GetDbContextAsync()).Database;
+        if (database.IsNpgsql())
+        {
+            await database.ExecuteSqlRawAsync(
+                exclusive ? "SELECT 1 FROM surveys WHERE id = {0} FOR UPDATE" : "SELECT 1 FROM surveys WHERE id = {0} FOR SHARE",
+                [surveyId], GetCancellationToken(cancellationToken));
+        }
+    }
+
     public async Task<int> CountInvitedAsync(Guid surveyId, CancellationToken cancellationToken = default)
         => await InvitedTo(await GetDbContextAsync(), surveyId).CountAsync(GetCancellationToken(cancellationToken));
 

@@ -33,6 +33,9 @@ public class Survey : AggregateRoot<Guid>, IMultiTenant
     /// <summary>How many were invited when it closed.</summary>
     public int? InvitedCount { get; private set; }
 
+    /// <summary>How many had answered when it closed.</summary>
+    public int? ResponseCount { get; private set; }
+
     public List<SurveyQuestion> Questions { get; private set; } = [];
 
     protected Survey()
@@ -84,12 +87,13 @@ public class Survey : AggregateRoot<Guid>, IMultiTenant
     }
 
     /// <summary>Closed early, it ended now and not when it was planned to.</summary>
-    public void Close(int invitedCount, DateTime now)
+    public void Close(int invitedCount, int responseCount, DateTime now)
     {
         Require(SurveyStatus.Published);
         EndsAt = now < EndsAt ? now : EndsAt;
         Status = SurveyStatus.Closed;
         InvitedCount = invitedCount;
+        ResponseCount = responseCount;
         InviteCode = null;
     }
 
