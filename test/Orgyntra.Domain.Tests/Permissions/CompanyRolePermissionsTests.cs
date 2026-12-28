@@ -1,0 +1,32 @@
+using System;
+using Orgyntra.Companies;
+using Shouldly;
+using Xunit;
+
+namespace Orgyntra.Permissions;
+
+public class CompanyRolePermissionsTests
+{
+    [Fact]
+    public void Every_role_sees_its_company_and_only_the_admin_manages_it()
+    {
+        foreach (var role in Enum.GetValues<CompanyRole>())
+        {
+            CompanyRolePermissions.Allows(role, OrgyntraPermissions.Company.Default).ShouldBeTrue();
+            CompanyRolePermissions.Allows(role, OrgyntraPermissions.Company.Manage).ShouldBe(role == CompanyRole.CompanyAdmin);
+        }
+    }
+
+    [Fact]
+    public void No_company_role_holds_a_platform_permission()
+    {
+        foreach (var role in Enum.GetValues<CompanyRole>())
+        {
+            CompanyRolePermissions.Of(role).ShouldAllBe(p => !p.StartsWith(OrgyntraPermissions.Platform.Group));
+        }
+    }
+
+    [Fact]
+    public void An_unknown_role_holds_nothing()
+        => CompanyRolePermissions.Of((CompanyRole)99).ShouldBeEmpty();
+}

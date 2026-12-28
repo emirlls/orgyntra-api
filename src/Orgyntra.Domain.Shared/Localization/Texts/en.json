@@ -1,0 +1,13 @@
+{
+  "culture": "en",
+  "texts": {
+    "Orgyntra:Company:NameTaken": "This company name is already in use.",
+    "Orgyntra:Account:EmailTaken": "There is already an account with this e-mail address. Try signing in.",
+    "Orgyntra:SignUp:Closed": "New company sign-up is closed right now.",
+    "Permission:Orgyntra.Company": "Company",
+    "Permission:Orgyntra.Company.Default": "View the company",
+    "Permission:Orgyntra.Company.Manage": "Change company details",
+    "Permission:Orgyntra.Platform": "Platform",
+    "Permission:Orgyntra.Platform.Companies": "List companies"
+  }
+}

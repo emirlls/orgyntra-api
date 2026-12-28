@@ -1,0 +1,197 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.OpenApi;
+using OpenIddict.Server.AspNetCore;
+using OpenIddict.Validation.AspNetCore;
+using Orgyntra.EntityFrameworkCore;
+using Orgyntra.HealthChecks;
+using Orgyntra.MultiTenancy;
+using Orgyntra.Security;
+using Volo.Abp;
+using Volo.Abp.AspNetCore.ExceptionHandling;
+using Volo.Abp.AspNetCore.Serilog;
+using Volo.Abp.Auditing;
+using Volo.Abp.Autofac;
+using Volo.Abp.Identity.AspNetCore;
+using Volo.Abp.Modularity;
+using Volo.Abp.MultiTenancy;
+using Volo.Abp.OpenIddict;
+using Volo.Abp.Swashbuckle;
+using Volo.Abp.Timing;
+
+namespace Orgyntra;
+
+[DependsOn(
+    typeof(OrgyntraApplicationModule),
+    typeof(OrgyntraEntityFrameworkCoreModule),
+    typeof(OrgyntraHttpApiModule),
+    typeof(AbpAutofacModule),
+    typeof(AbpAspNetCoreSerilogModule),
+    typeof(AbpSwashbuckleModule),
+    typeof(AbpIdentityAspNetCoreModule),
+    typeof(AbpOpenIddictAspNetCoreModule)
+)]
+public class OrgyntraHttpApiHostModule : AbpModule
+{
+    public override void PreConfigureServices(ServiceConfigurationContext context)
+    {
+        var configuration = context.Services.GetConfiguration();
+
+        PreConfigure<OpenIddictBuilder>(builder => builder.AddValidation(options =>
+        {
+            options.AddAudiences(AuthNames.Audience);
+            options.UseLocalServer();
+            options.UseAspNetCore();
+        }));
+
+        PreConfigure<OpenIddictServerBuilder>(builder =>
+        {
+            builder.SetAccessTokenLifetime(TimeSpan.FromHours(1));
+            builder.SetRefreshTokenLifetime(TimeSpan.FromDays(14));
+            // Behind the reverse proxy the request does not show the public address.
+            builder.SetIssuer(new Uri(configuration["App:SelfUrl"]!));
+        });
+
+        if (!configuration.GetValue<bool>("Auth:UseDevelopmentCertificate"))
+        {
+            var path = configuration["Auth:CertificatePath"]!;
+            var passphrase = configuration["Auth:CertificatePassphrase"]!;
+            TokenCertificate.CreateIfMissing(path, passphrase);
+            PreConfigure<AbpOpenIddictAspNetCoreOptions>(options => options.AddDevelopmentEncryptionAndSigningCertificate = false);
+            PreConfigure<OpenIddictServerBuilder>(builder => builder.AddProductionEncryptionAndSigningCertificate(path, passphrase));
+        }
+    }
+
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        var services = context.Services;
+        var configuration = services.GetConfiguration();
+
+        Configure<AbpClockOptions>(options => options.Kind = DateTimeKind.Utc);
+        Configure<AbpMultiTenancyOptions>(options => options.IsEnabled = true);
+        Configure<AbpTenantResolveOptions>(options =>
+        {
+            options.TenantResolvers.Clear();
+            options.TenantResolvers.Add(new MemberCompanyResolver());
+        });
+
+        // ABP's default audit store writes the user, address and parameters of each request to the log. An audit trail
+        // of administrative actions needs its own store that leaves answers out; until then nothing is recorded.
+        Configure<AbpAuditingOptions>(options => options.IsEnabled = false);
+
+        Configure<AbpExceptionHttpStatusCodeOptions>(options =>
+        {
+            options.Map(ErrorCodes.CompanyNameTaken, HttpStatusCode.Conflict);
+            options.Map(ErrorCodes.EmailTaken, HttpStatusCode.Conflict);
+        });
+
+        ConfigureSignIn(services, configuration);
+        ConfigureProxyHeaders(configuration);
+        ConfigureSwagger(services);
+        services.AddRequestLimits(configuration);
+        services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+
+        // Exact origins, and no credentials: the client sends a bearer header, never a cookie.
+        services.AddCors(options => options.AddDefaultPolicy(policy => policy
+            .WithOrigins((configuration["App:CorsOrigins"] ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(origin => origin.TrimEnd('/')).ToArray())
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .WithAbpExposedHeaders()));
+
+        var keys = services.AddDataProtection().SetApplicationName("Orgyntra");
+        if (configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+        {
+            keys.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+        }
+    }
+
+    private static void ConfigureSignIn(IServiceCollection services, IConfiguration configuration)
+    {
+        services.ForwardIdentityAuthenticationForBearer(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+
+        // There is no login page here: without the cookie scheme's redirects a caller gets a plain 401 or 403.
+        services.ConfigureApplicationCookie(options =>
+        {
+            options.Events.OnRedirectToLogin = redirect => Answer(redirect.Response, StatusCodes.Status401Unauthorized);
+            options.Events.OnRedirectToAccessDenied = redirect => Answer(redirect.Response, StatusCodes.Status403Forbidden);
+        });
+
+        if (!configuration.GetValue<bool>("Auth:RequireHttps"))
+        {
+            services.Configure<OpenIddictServerAspNetCoreOptions>(options => options.DisableTransportSecurityRequirement = true);
+        }
+
+        static Task Answer(HttpResponse response, int statusCode)
+        {
+            response.StatusCode = statusCode;
+            return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>Only when nginx is in front, which overwrites these headers; otherwise a caller could make them up.</summary>
+    private void ConfigureProxyHeaders(IConfiguration configuration)
+    {
+        if (configuration.GetValue<bool>("App:BehindReverseProxy"))
+        {
+            Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                options.KnownIPNetworks.Clear();
+                options.KnownProxies.Clear();
+            });
+        }
+    }
+
+    private static void ConfigureSwagger(IServiceCollection services)
+        => services.AddAbpSwaggerGen(options =>
+        {
+            options.SwaggerDoc("v1", new OpenApiInfo { Title = "Orgyntra API", Version = "v1" });
+            options.DocInclusionPredicate((_, description) => description.RelativePath?.StartsWith("api/app/") == true);
+            options.CustomSchemaIds(type => type.FullName);
+        });
+
+    public override void OnApplicationInitialization(ApplicationInitializationContext context)
+    {
+        var app = context.GetApplicationBuilder();
+        var isDevelopment = context.GetEnvironment().IsDevelopment();
+
+        if (context.GetConfiguration().GetValue<bool>("App:BehindReverseProxy"))
+        {
+            app.UseForwardedHeaders();
+        }
+
+        // After the forwarded headers, so the limits count the visitor's address and not the proxy's.
+        app.UseRateLimiter();
+        app.UseAbpRequestLocalization();
+        app.UseRouting();
+        app.UseCors();
+        app.UseAuthentication();
+        app.UseAbpOpenIddictValidation();
+        app.UseMultiTenancy();
+        app.UseMiddleware<CompanyClaimMiddleware>();
+        app.UseUnitOfWork();
+        app.UseAuthorization();
+
+        if (isDevelopment)
+        {
+            app.UseSwagger();
+            app.UseAbpSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "Orgyntra API"));
+        }
+
+        app.UseConfiguredEndpoints(endpoints => endpoints.MapHealthChecks("/health"));
+    }
+}
