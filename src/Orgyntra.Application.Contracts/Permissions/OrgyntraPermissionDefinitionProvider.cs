@@ -16,14 +16,17 @@ public class OrgyntraPermissionDefinitionProvider : PermissionDefinitionProvider
                      OrgyntraPermissions.Company.Default, OrgyntraPermissions.Company.Manage,
                      OrgyntraPermissions.Company.ViewPeople, OrgyntraPermissions.Company.ManagePeople,
                      OrgyntraPermissions.Company.ManageSurveys, OrgyntraPermissions.Company.ViewReports,
-                     OrgyntraPermissions.Company.ReviewThemes
+                     OrgyntraPermissions.Company.ReviewThemes, OrgyntraPermissions.Company.ViewAuditLog
                  })
         {
             company.AddPermission(permission, Text(permission), MultiTenancySides.Tenant);
         }
 
         var platform = context.AddGroup(OrgyntraPermissions.Platform.Group, Text(OrgyntraPermissions.Platform.Group));
-        platform.AddPermission(OrgyntraPermissions.Platform.Companies, Text(OrgyntraPermissions.Platform.Companies), MultiTenancySides.Host);
+        foreach (var permission in new[] { OrgyntraPermissions.Platform.Companies, OrgyntraPermissions.Platform.ViewAuditLog })
+        {
+            platform.AddPermission(permission, Text(permission), MultiTenancySides.Host);
+        }
     }
 
     private static LocalizableString Text(string permission) => LocalizableString.Create<OrgyntraResource>($"Permission:{permission}");

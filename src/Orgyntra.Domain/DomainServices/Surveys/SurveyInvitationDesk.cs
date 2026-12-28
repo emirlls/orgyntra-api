@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Orgyntra.Constants;
+using Orgyntra.DomainServices.Audit;
 using Orgyntra.Entities.CompanyMembers;
 using Orgyntra.Entities.SurveyInvitations;
 using Orgyntra.Entities.Surveys;
 using Orgyntra.Entities.Teams;
+using Orgyntra.Enums.Audit;
 using Orgyntra.Enums.Surveys;
 using Orgyntra.Repositories.CompanyMembers;
 using Orgyntra.Repositories.Surveys;
@@ -24,17 +26,20 @@ public class SurveyInvitationDesk : DomainService
     private readonly IRepository<SurveyInvitation, Guid> _invitations;
     private readonly ICompanyMemberRepository _members;
     private readonly IRepository<Team, Guid> _teams;
+    private readonly AuditTrail _audit;
 
     public SurveyInvitationDesk(
         ISurveyRepository surveys,
         IRepository<SurveyInvitation, Guid> invitations,
         ICompanyMemberRepository members,
-        IRepository<Team, Guid> teams)
+        IRepository<Team, Guid> teams,
+        AuditTrail audit)
     {
         _surveys = surveys;
         _invitations = invitations;
         _members = members;
         _teams = teams;
+        _audit = audit;
     }
 
     /// <summary>Adds to those invited already; also while the survey is open.</summary>
@@ -72,13 +77,18 @@ public class SurveyInvitationDesk : DomainService
             .Select(id => SurveyInvitation.ForMember(survey, id)));
 
         await _invitations.InsertManyAsync(added, autoSave: true);
+        if (added.Count > 0)
+        {
+            await _audit.RecordAsync(AuditAction.SurveyInviteesAdded, survey.Title);
+        }
     }
 
     public async Task RemoveInvitationAsync(Guid surveyId, Guid invitationId)
     {
-        await GetToInviteAsync(surveyId);
+        var survey = await GetToInviteAsync(surveyId);
         await _invitations.DeleteAsync(await _invitations.GetAsync(
             x => x.Id == invitationId && x.SurveyId == surveyId && x.Audience != SurveyAudience.Link));
+        await _audit.RecordAsync(AuditAction.SurveyInviteeRemoved, survey.Title);
     }
 
     /// <summary>
@@ -95,7 +105,7 @@ public class SurveyInvitationDesk : DomainService
         }
     }
 
-    /// <summary>An active member of the survey's company opened its link.</summary>
+    /// <summary>An active member of the survey's company opened its link. Not in the audit log: nobody is to know who came.</summary>
     /// <returns>The company to work in.</returns>
     public async Task<Guid> JoinByLinkAsync(string code, Guid userId)
     {

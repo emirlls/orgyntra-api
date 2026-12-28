@@ -1,6 +1,8 @@
+using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Orgyntra.Dtos.Accounts;
 using Orgyntra.Dtos.Platform;
 using Orgyntra.Services.Platform;
 using Volo.Abp.Application.Dtos;
@@ -19,6 +21,21 @@ public class PlatformCompanyController : OrgyntraController, IPlatformCompanyApp
         _companies = companies;
     }
 
+    [HttpGet("usage")]
+    public Task<PlatformUsageDto> GetUsageAsync() => _companies.GetUsageAsync();
+
     [HttpGet]
     public Task<PagedResultDto<PlatformCompanyDto>> GetListAsync([FromQuery] PlatformCompanyListInput input) => _companies.GetListAsync(input);
+
+    [HttpPost]
+    public Task OpenAsync(PlatformCompanyInput input) => _companies.OpenAsync(input);
+
+    [HttpPost("{id:guid}/admin-invitation")]
+    public Task InviteAdminAsync(Guid id, EmailInput input) => _companies.InviteAdminAsync(id, input);
+
+    [HttpPost("{id:guid}/suspend")]
+    public Task SuspendAsync(Guid id) => _companies.SuspendAsync(id);
+
+    [HttpPost("{id:guid}/reopen")]
+    public Task ReopenAsync(Guid id) => _companies.ReopenAsync(id);
 }

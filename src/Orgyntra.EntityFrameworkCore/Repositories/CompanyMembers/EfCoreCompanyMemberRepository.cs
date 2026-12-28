@@ -23,8 +23,10 @@ public class EfCoreCompanyMemberRepository : EfCoreRepository<OrgyntraDbContext,
     {
         using (DataFilter.Disable<IMultiTenant>())
         {
-            return await (await GetDbSetAsync()).AsNoTracking()
-                .FirstOrDefaultAsync(x => x.TenantId == companyId && x.UserId == userId && x.IsActive, GetCancellationToken(cancellationToken));
+            var database = await GetDbContextAsync();
+            return await database.CompanyMembers.AsNoTracking().FirstOrDefaultAsync(
+                x => x.TenantId == companyId && x.UserId == userId && x.IsActive && !database.CompanySuspensions.Any(s => s.Id == companyId),
+                GetCancellationToken(cancellationToken));
         }
     }
 
@@ -113,18 +115,6 @@ public class EfCoreCompanyMemberRepository : EfCoreRepository<OrgyntraDbContext,
                 where member.TenantId == companyId
                 select user.Name + " " + user.Surname).Distinct().ToListAsync(GetCancellationToken(cancellationToken));
             return names.SelectMany(n => n.Split([' ', '-', '.'], StringSplitOptions.RemoveEmptyEntries)).Distinct().ToList();
-        }
-    }
-
-    public async Task<Dictionary<Guid, int>> CountActiveAsync(IReadOnlyCollection<Guid> companyIds, CancellationToken cancellationToken = default)
-    {
-        using (DataFilter.Disable<IMultiTenant>())
-        {
-            return await (await GetDbSetAsync())
-                .Where(x => x.IsActive && x.TenantId != null && companyIds.Contains(x.TenantId.Value))
-                .GroupBy(x => x.TenantId!.Value)
-                .Select(g => new { CompanyId = g.Key, Count = g.Count() })
-                .ToDictionaryAsync(x => x.CompanyId, x => x.Count, GetCancellationToken(cancellationToken));
         }
     }
 }

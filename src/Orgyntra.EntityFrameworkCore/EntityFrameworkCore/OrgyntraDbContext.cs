@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Orgyntra.Entities.AnalysisRuns;
+using Orgyntra.Entities.AuditEntries;
 using Orgyntra.Entities.CommentTopics;
 using Orgyntra.Entities.CompanyInvitations;
 using Orgyntra.Entities.CompanyMembers;
+using Orgyntra.Entities.CompanySuspensions;
 using Orgyntra.Entities.Departments;
 using Orgyntra.Entities.EmailTickets;
 using Orgyntra.Entities.InsightThemes;
@@ -57,6 +59,8 @@ public class OrgyntraDbContext : AbpDbContext<OrgyntraDbContext>, IIdentityDbCon
     public DbSet<AnalysisRun> AnalysisRuns { get; set; } = default!;
     public DbSet<CommentTopic> CommentTopics { get; set; } = default!;
     public DbSet<InsightTheme> InsightThemes { get; set; } = default!;
+    public DbSet<AuditEntry> AuditEntries { get; set; } = default!;
+    public DbSet<CompanySuspension> CompanySuspensions { get; set; } = default!;
 
     public DbSet<IdentityUser> Users { get; set; } = default!;
     public DbSet<IdentityRole> Roles { get; set; } = default!;

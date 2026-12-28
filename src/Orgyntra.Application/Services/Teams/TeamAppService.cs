@@ -3,11 +3,13 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Orgyntra.Constants;
+using Orgyntra.DomainServices.Audit;
 using Orgyntra.Dtos.Companies;
 using Orgyntra.Dtos.Teams;
 using Orgyntra.Entities.CompanyMembers;
 using Orgyntra.Entities.CompanyUnits;
 using Orgyntra.Entities.Teams;
+using Orgyntra.Enums.Audit;
 using Orgyntra.Permissions;
 using Orgyntra.Repositories.CompanyMembers;
 using Volo.Abp;
@@ -24,12 +26,14 @@ public class TeamAppService : OrgyntraAppService, ITeamAppService
     private readonly IRepository<Team, Guid> _teams;
     private readonly IRepository<TeamMember> _teamMembers;
     private readonly ICompanyMemberRepository _members;
+    private readonly AuditTrail _audit;
 
-    public TeamAppService(IRepository<Team, Guid> teams, IRepository<TeamMember> teamMembers, ICompanyMemberRepository members)
+    public TeamAppService(IRepository<Team, Guid> teams, IRepository<TeamMember> teamMembers, ICompanyMemberRepository members, AuditTrail audit)
     {
         _teams = teams;
         _teamMembers = teamMembers;
         _members = members;
+        _audit = audit;
     }
 
     public async Task<ListResultDto<CompanyUnitDto>> GetListAsync()
@@ -46,6 +50,7 @@ public class TeamAppService : OrgyntraAppService, ITeamAppService
     {
         await EnsureNameIsFreeAsync(input.Name, null);
         var team = await _teams.InsertAsync(new Team(GuidGenerator.Create(), CurrentTenant.GetId(), input.Name));
+        await _audit.RecordAsync(AuditAction.TeamCreated, team.Name);
         return new CompanyUnitDto { Id = team.Id, Name = team.Name };
     }
 
@@ -56,10 +61,16 @@ public class TeamAppService : OrgyntraAppService, ITeamAppService
         await EnsureNameIsFreeAsync(input.Name, id);
         team.Rename(input.Name);
         await _teams.UpdateAsync(team);
+        await _audit.RecordAsync(AuditAction.TeamRenamed, team.Name);
     }
 
     [Authorize(OrgyntraPermissions.Company.ManagePeople)]
-    public async Task DeleteAsync(Guid id) => await _teams.DeleteAsync(await _teams.GetAsync(id));
+    public async Task DeleteAsync(Guid id)
+    {
+        var team = await _teams.GetAsync(id);
+        await _teams.DeleteAsync(team);
+        await _audit.RecordAsync(AuditAction.TeamDeleted, team.Name);
+    }
 
     [Authorize(OrgyntraPermissions.Company.ManagePeople)]
     public async Task AddMembersAsync(Guid id, TeamMembersInput input)
@@ -73,12 +84,24 @@ public class TeamAppService : OrgyntraAppService, ITeamAppService
         }
 
         var present = (await _teamMembers.GetListAsync(x => x.TeamId == id)).Select(x => x.MemberId);
-        await _teamMembers.InsertManyAsync(wanted.Except(present).Select(memberId => new TeamMember(team.TenantId!.Value, id, memberId)));
+        var added = wanted.Except(present).ToList();
+        if (added.Count > 0)
+        {
+            await _teamMembers.InsertManyAsync(added.Select(memberId => new TeamMember(team.TenantId!.Value, id, memberId)));
+            await _audit.RecordAsync(AuditAction.TeamMembersAdded, team.Name);
+        }
     }
 
     [Authorize(OrgyntraPermissions.Company.ManagePeople)]
     public async Task RemoveMemberAsync(Guid id, Guid memberId)
-        => await _teamMembers.DeleteAsync(x => x.TeamId == id && x.MemberId == memberId);
+    {
+        var team = await _teams.GetAsync(id);
+        if (await _teamMembers.FindAsync(x => x.TeamId == id && x.MemberId == memberId) is { } teamMember)
+        {
+            await _teamMembers.DeleteAsync(teamMember);
+            await _audit.RecordAsync(AuditAction.TeamMemberRemoved, team.Name, (await _members.GetAsync(memberId)).UserId);
+        }
+    }
 
     private async Task EnsureNameIsFreeAsync(string name, Guid? ownId)
     {

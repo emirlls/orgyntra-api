@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -26,6 +27,7 @@ public class Program
                 .MinimumLevel.Override("Volo.Abp", LogEventLevel.Warning)
                 .Enrich.FromLogContext()
                 .WriteTo.Console());
+            builder.WebHost.ConfigureKestrel(server => server.AddServerHeader = false);
             await builder.AddApplicationAsync<OrgyntraHttpApiHostModule>();
 
             var app = builder.Build();

@@ -2,10 +2,13 @@ using System;
 using System.Threading.Tasks;
 using Orgyntra.Common;
 using Orgyntra.Constants;
+using Orgyntra.DomainServices.Audit;
 using Orgyntra.Entities.CompanyInvitations;
 using Orgyntra.Entities.CompanyMembers;
+using Orgyntra.Entities.CompanySuspensions;
 using Orgyntra.Entities.Departments;
 using Orgyntra.Entities.Teams;
+using Orgyntra.Enums.Audit;
 using Orgyntra.Enums.Companies;
 using Orgyntra.Repositories.CompanyMembers;
 using Volo.Abp;
@@ -26,7 +29,9 @@ public class CompanyDoor : DomainService
     private readonly IRepository<Team, Guid> _teams;
     private readonly IRepository<Department, Guid> _departments;
     private readonly IIdentityUserRepository _users;
+    private readonly IRepository<CompanySuspension, Guid> _suspensions;
     private readonly IDataFilter _dataFilter;
+    private readonly AuditTrail _audit;
 
     public CompanyDoor(
         IRepository<CompanyInvitation, Guid> invitations,
@@ -35,7 +40,9 @@ public class CompanyDoor : DomainService
         IRepository<Team, Guid> teams,
         IRepository<Department, Guid> departments,
         IIdentityUserRepository users,
-        IDataFilter dataFilter)
+        IRepository<CompanySuspension, Guid> suspensions,
+        IDataFilter dataFilter,
+        AuditTrail audit)
     {
         _invitations = invitations;
         _members = members;
@@ -43,7 +50,9 @@ public class CompanyDoor : DomainService
         _teams = teams;
         _departments = departments;
         _users = users;
+        _suspensions = suspensions;
         _dataFilter = dataFilter;
+        _audit = audit;
     }
 
     /// <summary>Invites an address to the current company.</summary>
@@ -77,7 +86,39 @@ public class CompanyDoor : DomainService
         var invitation = new CompanyInvitation(GuidGenerator.Create(), companyId, email, role, departmentId, teamId);
         var token = invitation.IssueToken(Clock.Now);
         await _invitations.InsertAsync(invitation, autoSave: true);
+        await _audit.RecordAsync(AuditAction.MemberInvited, EmailAddresses.Cover(email), role: role);
         return (invitation, token);
+    }
+
+    /// <summary>
+    /// Invites the first administrator to a company that nobody has joined. An earlier invitation, perhaps to a
+    /// mistyped address, stops working.
+    /// </summary>
+    public async Task<(CompanyInvitation Invitation, string Token)> InviteFirstAdminAsync(string email)
+    {
+        if (await _members.AnyAsync())
+        {
+            throw new BusinessException(ErrorCodes.CompanyHasMembers);
+        }
+
+        await _invitations.DeleteAsync(x => true, autoSave: true);
+        return await InviteAsync(email, CompanyRole.CompanyAdmin, null, null);
+    }
+
+    public async Task<(CompanyInvitation Invitation, string Token)> RenewInvitationAsync(Guid invitationId)
+    {
+        var invitation = await _invitations.GetAsync(invitationId);
+        var token = invitation.IssueToken(Clock.Now);
+        await _invitations.UpdateAsync(invitation, autoSave: true);
+        await _audit.RecordAsync(AuditAction.InvitationResent, EmailAddresses.Cover(invitation.Email));
+        return (invitation, token);
+    }
+
+    public async Task CancelInvitationAsync(Guid invitationId)
+    {
+        var invitation = await _invitations.GetAsync(invitationId);
+        await _invitations.DeleteAsync(invitation);
+        await _audit.RecordAsync(AuditAction.InvitationCancelled, EmailAddresses.Cover(invitation.Email));
     }
 
     /// <summary>Finds the open invitation of a link, whatever company is current.</summary>
@@ -88,6 +129,7 @@ public class CompanyDoor : DomainService
         {
             var invitation = await _invitations.FindAsync(x => x.TokenHash == hash);
             return invitation is not null && !invitation.IsExpired(Clock.Now)
+                   && await _suspensions.FindAsync(invitation.TenantId!.Value) is null
                 ? invitation
                 : throw new BusinessException(ErrorCodes.InvitationInvalid);
         }
@@ -131,6 +173,8 @@ public class CompanyDoor : DomainService
             {
                 await _teamMembers.InsertAsync(new TeamMember(companyId, teamId, member.Id), autoSave: true);
             }
+
+            await _audit.RecordAsync(AuditAction.MemberJoined, role: member.Role, actorId: user.Id);
         }
     }
 
@@ -148,6 +192,16 @@ public class CompanyDoor : DomainService
             await EnsureAnotherAdminAsync(member);
         }
 
+        if (member.Role != role)
+        {
+            await _audit.RecordAsync(AuditAction.MemberRoleChanged, subjectUserId: member.UserId, role: role);
+        }
+
+        if (member.DepartmentId != departmentId)
+        {
+            await _audit.RecordAsync(AuditAction.MemberMoved, subjectUserId: member.UserId);
+        }
+
         member.ChangeRole(role);
         member.MoveTo(departmentId);
         return await _members.UpdateAsync(member, autoSave: true);
@@ -161,6 +215,7 @@ public class CompanyDoor : DomainService
         member.Deactivate();
         await _members.UpdateAsync(member, autoSave: true);
         await _teamMembers.DeleteAsync(x => x.MemberId == memberId, autoSave: true);
+        await _audit.RecordAsync(AuditAction.MemberRemoved, subjectUserId: member.UserId);
     }
 
     private async Task<CompanyMember> GetActiveAsync(Guid memberId) => await _members.GetAsync(x => x.Id == memberId && x.IsActive);

@@ -3,9 +3,11 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using Orgyntra.DomainServices.Audit;
 using Orgyntra.DomainServices.Surveys;
 using Orgyntra.Dtos.Surveys;
 using Orgyntra.Entities.Surveys;
+using Orgyntra.Enums.Audit;
 using Orgyntra.Enums.Surveys;
 using Orgyntra.Permissions;
 using Orgyntra.Repositories.Surveys;
@@ -19,11 +21,13 @@ public class SurveyAppService : OrgyntraAppService, ISurveyAppService
 {
     private readonly ISurveyRepository _surveys;
     private readonly SurveyDesk _desk;
+    private readonly AuditTrail _audit;
 
-    public SurveyAppService(ISurveyRepository surveys, SurveyDesk desk)
+    public SurveyAppService(ISurveyRepository surveys, SurveyDesk desk, AuditTrail audit)
     {
         _surveys = surveys;
         _desk = desk;
+        _audit = audit;
     }
 
     public async Task<PagedResultDto<SurveyListItemDto>> GetListAsync(PagedResultRequestDto input)
@@ -47,7 +51,9 @@ public class SurveyAppService : OrgyntraAppService, ISurveyAppService
             survey.SetQuestions(CompanyPulseTemplate.Questions(turkish), GuidGenerator.Create);
         }
 
-        return ToDto(await _surveys.InsertAsync(survey, autoSave: true));
+        await _surveys.InsertAsync(survey, autoSave: true);
+        await _audit.RecordAsync(AuditAction.SurveyCreated, survey.Title);
+        return ToDto(survey);
     }
 
     public async Task<SurveyDto> UpdateAsync(Guid id, SurveyUpdateInput input)
@@ -65,6 +71,7 @@ public class SurveyAppService : OrgyntraAppService, ISurveyAppService
         var survey = await _surveys.GetAsync(id);
         survey.Require(SurveyStatus.Draft);
         await _surveys.DeleteAsync(survey);
+        await _audit.RecordAsync(AuditAction.SurveyDeleted, survey.Title);
     }
 
     public Task PublishAsync(Guid id) => _desk.PublishAsync(id);
@@ -74,6 +81,7 @@ public class SurveyAppService : OrgyntraAppService, ISurveyAppService
         var survey = await _surveys.GetAsync(id);
         survey.MoveEnd(input.EndsAt, Clock.Now);
         await _surveys.UpdateAsync(survey);
+        await _audit.RecordAsync(AuditAction.SurveyEndMoved, survey.Title);
     }
 
     public Task CloseAsync(Guid id) => _desk.CloseAsync(id);

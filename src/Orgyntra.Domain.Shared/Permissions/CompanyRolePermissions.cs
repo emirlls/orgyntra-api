@@ -23,7 +23,8 @@ public static class CompanyRolePermissions
             OrgyntraPermissions.Company.ManagePeople,
             OrgyntraPermissions.Company.ManageSurveys,
             OrgyntraPermissions.Company.ViewReports,
-            OrgyntraPermissions.Company.ReviewThemes
+            OrgyntraPermissions.Company.ReviewThemes,
+            OrgyntraPermissions.Company.ViewAuditLog
         ],
         [CompanyRole.PeopleOps] = 
         [

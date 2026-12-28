@@ -17,6 +17,7 @@ public static class OrgyntraPermissions
 
         /// <summary>Reading the themes the model wrote and deciding which of them the reports show.</summary>
         public const string ReviewThemes = Group + ".ReviewThemes";
+        public const string ViewAuditLog = Group + ".ViewAuditLog";
     }
 
     /// <summary>Permissions of the platform administrator, who has no access to a company's content.</summary>
@@ -24,5 +25,6 @@ public static class OrgyntraPermissions
     {
         public const string Group = "Orgyntra.Platform";
         public const string Companies = Group + ".Companies";
+        public const string ViewAuditLog = Group + ".ViewAuditLog";
     }
 }

@@ -81,6 +81,53 @@ namespace Orgyntra.Migrations
                     b.ToTable("analysis_runs", (string)null);
                 });
 
+            modelBuilder.Entity("Orgyntra.Entities.AuditEntries.AuditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("integer")
+                        .HasColumnName("action");
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<int?>("Role")
+                        .HasColumnType("integer")
+                        .HasColumnName("role");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("subject");
+
+                    b.Property<Guid?>("SubjectUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_user_id");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_audit_entries");
+
+                    b.HasIndex("OccurredAt")
+                        .HasDatabaseName("ix_audit_entries_occurred_at");
+
+                    b.HasIndex("TenantId", "OccurredAt")
+                        .HasDatabaseName("ix_audit_entries_tenant_id_occurred_at");
+
+                    b.ToTable("audit_entries", (string)null);
+                });
+
             modelBuilder.Entity("Orgyntra.Entities.CommentTopics.CommentTopic", b =>
                 {
                     b.Property<Guid>("Id")
@@ -248,6 +295,34 @@ namespace Orgyntra.Migrations
                         .HasDatabaseName("ix_company_members_tenant_id_user_id");
 
                     b.ToTable("company_members", (string)null);
+                });
+
+            modelBuilder.Entity("Orgyntra.Entities.CompanySuspensions.CompanySuspension", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("concurrency_stamp");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("extra_properties");
+
+                    b.Property<DateTime>("SuspendedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("suspended_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_company_suspensions");
+
+                    b.ToTable("company_suspensions", (string)null);
                 });
 
             modelBuilder.Entity("Orgyntra.Entities.Departments.Department", b =>
@@ -2222,6 +2297,16 @@ namespace Orgyntra.Migrations
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_company_members_departments_department_id");
+                });
+
+            modelBuilder.Entity("Orgyntra.Entities.CompanySuspensions.CompanySuspension", b =>
+                {
+                    b.HasOne("Volo.Abp.TenantManagement.Tenant", null)
+                        .WithOne()
+                        .HasForeignKey("Orgyntra.Entities.CompanySuspensions.CompanySuspension", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_company_suspensions_tenants_id");
                 });
 
             modelBuilder.Entity("Orgyntra.Entities.InsightThemes.InsightTheme", b =>

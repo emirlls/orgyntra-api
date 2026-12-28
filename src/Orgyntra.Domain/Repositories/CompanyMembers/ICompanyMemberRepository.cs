@@ -10,6 +10,7 @@ namespace Orgyntra.Repositories.CompanyMembers;
 /// <summary>The queries below name their company or account, so they work whatever company is current.</summary>
 public interface ICompanyMemberRepository : IRepository<CompanyMember, Guid>
 {
+    /// <summary>Finds nobody while the company is suspended, which is what shuts it to every request.</summary>
     Task<CompanyMember?> FindActiveAsync(Guid companyId, Guid userId, CancellationToken cancellationToken = default);
 
     Task<List<CompanyMember>> GetActiveOfUserAsync(Guid userId, CancellationToken cancellationToken = default);
@@ -25,7 +26,4 @@ public interface ICompanyMemberRepository : IRepository<CompanyMember, Guid>
 
     /// <summary>Each word of the first names and surnames, of those who left as well.</summary>
     Task<List<string>> GetNameWordsAsync(Guid companyId, CancellationToken cancellationToken = default);
-
-    /// <summary>Active members per company; companies without any are left out.</summary>
-    Task<Dictionary<Guid, int>> CountActiveAsync(IReadOnlyCollection<Guid> companyIds, CancellationToken cancellationToken = default);
 }
