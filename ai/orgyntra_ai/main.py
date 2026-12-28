@@ -14,7 +14,10 @@ from orgyntra_ai.settings import Settings
 def create_app(settings: Settings | None = None, model: LanguageModel | None = None) -> FastAPI:
     settings = settings or Settings.from_environment()
     model = model or OllamaModel(
-        httpx.Client(base_url=settings.ollama_url, timeout=settings.timeout_seconds), settings.model, settings.context_size
+        httpx.Client(base_url=settings.ollama_url, timeout=settings.timeout_seconds),
+        settings.model,
+        settings.context_size,
+        settings.threads,
     )
     app = FastAPI(title="Orgyntra AI", docs_url=None, redoc_url=None, openapi_url=None)
     app.include_router(create_router(model, settings.api_key))

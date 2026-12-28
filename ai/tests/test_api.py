@@ -77,16 +77,17 @@ def test_an_unreachable_model_is_not_an_empty_answer(client, model):
     assert client.post("/v1/classifications", json={"text": "x"}).status_code == 503
 
 
-def test_ollama_is_asked_with_the_shared_context_size():
+def test_ollama_is_asked_with_the_settings_of_its_other_user():
     sent = []
 
     def answer(request: httpx.Request) -> httpx.Response:
         sent.append(json.loads(request.content))
         return httpx.Response(200, json={"message": {"content": "{}"}})
 
-    model = OllamaModel(httpx.Client(base_url="http://o", transport=httpx.MockTransport(answer)), "m", 8192)
+    model = OllamaModel(httpx.Client(base_url="http://o", transport=httpx.MockTransport(answer)), "m", 8192, 4)
     assert model.complete("i", "d", {"type": "object"}, 50) == "{}"
     assert sent[0]["options"]["num_ctx"] == 8192
+    assert sent[0]["options"]["num_thread"] == 4
     assert "keep_alive" not in sent[0]
 
 
