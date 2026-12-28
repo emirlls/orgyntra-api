@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/host/">
+    <Project Path="host/Orgyntra.HttpApi.Host/Orgyntra.HttpApi.Host.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Orgyntra.Domain.Shared/Orgyntra.Domain.Shared.csproj" />
+    <Project Path="src/Orgyntra.Domain/Orgyntra.Domain.csproj" />
+    <Project Path="src/Orgyntra.Application.Contracts/Orgyntra.Application.Contracts.csproj" />
+    <Project Path="src/Orgyntra.Application/Orgyntra.Application.csproj" />
+    <Project Path="src/Orgyntra.EntityFrameworkCore/Orgyntra.EntityFrameworkCore.csproj" />
+    <Project Path="src/Orgyntra.HttpApi/Orgyntra.HttpApi.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/Orgyntra.Domain.Tests/Orgyntra.Domain.Tests.csproj" />
+    <Project Path="test/Orgyntra.HttpApi.Host.Tests/Orgyntra.HttpApi.Host.Tests.csproj" />
+  </Folder>
+</Solution>

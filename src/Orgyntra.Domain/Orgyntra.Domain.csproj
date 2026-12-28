@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\common.props" />
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.Ddd.Domain" Version="$(AbpVersion)" />
+    <PackageReference Include="Volo.Abp.Identity.Domain" Version="$(AbpVersion)" />
+    <PackageReference Include="Volo.Abp.TenantManagement.Domain" Version="$(AbpVersion)" />
+    <!-- ABP 10.3 brings 10.0.2, which has known advisories (GHSA-fq9x-gv3c-8fxr, GHSA-47j5-f64q-w7xc). -->
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
+    <ProjectReference Include="..\Orgyntra.Domain.Shared\Orgyntra.Domain.Shared.csproj" />
+  </ItemGroup>
+</Project>

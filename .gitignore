@@ -1,0 +1,16 @@
+.idea/
+.vs/
+.vscode/
+**/bin/
+**/obj/
+**/__pycache__/
+**/.venv/
+.env
+.env.*
+!.env.example
+Logs/
+*.user
+*.suo
+*.pfx
+**/appsettings.secrets.json
+backups/

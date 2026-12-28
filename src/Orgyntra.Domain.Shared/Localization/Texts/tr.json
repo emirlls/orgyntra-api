@@ -1,0 +1,13 @@
+{
+  "culture": "tr",
+  "texts": {
+    "Orgyntra:Company:NameTaken": "Bu şirket adı kullanılıyor.",
+    "Orgyntra:Account:EmailTaken": "Bu e-posta adresiyle açılmış bir hesap var. Giriş yapmayı deneyin.",
+    "Orgyntra:SignUp:Closed": "Yeni şirket kaydı şu anda kapalı.",
+    "Permission:Orgyntra.Company": "Şirket",
+    "Permission:Orgyntra.Company.Default": "Şirketi görüntüleme",
+    "Permission:Orgyntra.Company.Manage": "Şirket bilgilerini değiştirme",
+    "Permission:Orgyntra.Platform": "Platform",
+    "Permission:Orgyntra.Platform.Companies": "Şirketleri listeleme"
+  }
+}

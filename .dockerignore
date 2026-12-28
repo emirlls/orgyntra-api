@@ -1,0 +1,11 @@
+.git/
+.idea/
+.vs/
+docs/
+test/
+**/bin/
+**/obj/
+**/Logs/
+**/*.md
+.env
+.env.*

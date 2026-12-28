@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\common.props" />
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.Ddd.Application" Version="$(AbpVersion)" />
+    <ProjectReference Include="..\Orgyntra.Application.Contracts\Orgyntra.Application.Contracts.csproj" />
+    <ProjectReference Include="..\Orgyntra.Domain\Orgyntra.Domain.csproj" />
+  </ItemGroup>
+</Project>

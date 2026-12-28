@@ -1,0 +1,29 @@
+using Microsoft.Extensions.DependencyInjection;
+using Orgyntra.Companies;
+using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.EntityFrameworkCore.PostgreSql;
+using Volo.Abp.Identity.EntityFrameworkCore;
+using Volo.Abp.Modularity;
+using Volo.Abp.OpenIddict.EntityFrameworkCore;
+using Volo.Abp.TenantManagement.EntityFrameworkCore;
+
+namespace Orgyntra.EntityFrameworkCore;
+
+[DependsOn(
+    typeof(OrgyntraDomainModule),
+    typeof(AbpEntityFrameworkCorePostgreSqlModule),
+    typeof(AbpIdentityEntityFrameworkCoreModule),
+    typeof(AbpOpenIddictEntityFrameworkCoreModule),
+    typeof(AbpTenantManagementEntityFrameworkCoreModule)
+)]
+public class OrgyntraEntityFrameworkCoreModule : AbpModule
+{
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        context.Services.AddAbpDbContext<OrgyntraDbContext>(options =>
+            options.AddRepository<CompanyMember, EfCoreCompanyMemberRepository>());
+
+        Configure<AbpDbContextOptions>(options =>
+            options.UseNpgsql(npgsql => npgsql.MigrationsHistoryTable(OrgyntraDbContext.MigrationsTable)));
+    }
+}
