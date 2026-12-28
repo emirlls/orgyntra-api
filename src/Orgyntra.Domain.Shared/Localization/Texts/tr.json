@@ -27,6 +27,7 @@
     "Orgyntra:Survey:LinkInvalid": "Bu değerlendirme bağlantısı geçersiz veya size açık değil. Bağlantıyı gönderen kişiye danışın.",
     "Orgyntra:Survey:NotOpen": "Bu değerlendirme şu anda yanıtlara açık değil.",
     "Permission:Orgyntra.Company.ManageSurveys": "Değerlendirmeleri yönetme",
+    "Permission:Orgyntra.Company.ViewReports": "Raporları görme",
     "Mail:OpenCompany:Subject": "Orgyntra’da şirketinizi açın",
     "Mail:OpenCompany:Body": "E-posta adresinizi doğrulamak ve şirketinizi açmak için aşağıdaki düğmeyi kullanın.",
     "Mail:OpenCompany:Action": "Şirketi aç",

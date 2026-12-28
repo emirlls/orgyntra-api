@@ -27,6 +27,7 @@
     "Orgyntra:Survey:LinkInvalid": "This survey link is not valid or not open to you. Ask the person who sent it.",
     "Orgyntra:Survey:NotOpen": "This survey is not open for answers right now.",
     "Permission:Orgyntra.Company.ManageSurveys": "Manage surveys",
+    "Permission:Orgyntra.Company.ViewReports": "View reports",
     "Mail:OpenCompany:Subject": "Open your company on Orgyntra",
     "Mail:OpenCompany:Body": "Use the button below to confirm your e-mail address and open your company.",
     "Mail:OpenCompany:Action": "Open the company",

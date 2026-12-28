@@ -15,7 +15,7 @@ public class OrgyntraPermissionDefinitionProvider : PermissionDefinitionProvider
                  {
                      OrgyntraPermissions.Company.Default, OrgyntraPermissions.Company.Manage,
                      OrgyntraPermissions.Company.ViewPeople, OrgyntraPermissions.Company.ManagePeople,
-                     OrgyntraPermissions.Company.ManageSurveys
+                     OrgyntraPermissions.Company.ManageSurveys, OrgyntraPermissions.Company.ViewReports
                  })
         {
             company.AddPermission(permission, Text(permission), MultiTenancySides.Tenant);

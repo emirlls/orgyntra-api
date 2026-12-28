@@ -27,6 +27,17 @@ public class CompanyRolePermissionsTests
     }
 
     [Fact]
+    public void Everyone_but_employees_sees_reports_and_a_report_viewer_nothing_else()
+    {
+        foreach (var role in Enum.GetValues<CompanyRole>())
+        {
+            CompanyRolePermissions.Allows(role, OrgyntraPermissions.Company.ViewReports).ShouldBe(role != CompanyRole.Employee);
+        }
+
+        CompanyRolePermissions.Of(CompanyRole.ReportViewer).ShouldBe([OrgyntraPermissions.Company.Default, OrgyntraPermissions.Company.ViewReports]);
+    }
+
+    [Fact]
     public void An_unknown_role_holds_nothing()
         => CompanyRolePermissions.Of((CompanyRole)99).ShouldBeEmpty();
 }
