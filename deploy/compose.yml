@@ -1,0 +1,69 @@
+# The production services (/opt/orgyntra/compose.yml on the server). Values come from /opt/orgyntra/.env, which
+# deploy/server/setup.sh writes.
+#
+# PostgreSQL and Ollama belong to another application on the same server and are reached over its Docker network. Every
+# service name is also a host name on that network, so ours carry the name of the project: a plain "api" or "ai" would
+# answer requests that are meant for the other application.
+#
+# Docker opens published ports past the firewall. The API is published on 127.0.0.1 only, for nginx.
+name: orgyntra
+
+services:
+  orgyntra-api:
+    image: orgyntra-api:${IMAGE_TAG:?}
+    restart: unless-stopped
+    environment:
+      App__SelfUrl: https://${API_HOST:?}
+      App__ClientUrl: https://${WEB_HOST:?}
+      App__CorsOrigins: https://${WEB_HOST}
+      App__BehindReverseProxy: "true"
+      # The database server is shared: a busy hour here must leave connections for the others.
+      ConnectionStrings__Default: Host=${DATABASE_HOST:?};Database=orgyntra;Username=orgyntra;Password=${DATABASE_PASSWORD:?};GSS Encryption Mode=Disable;Maximum Pool Size=30
+      Database__PrepareOnStartup: "true"
+      Auth__CertificatePassphrase: ${CERTIFICATE_PASSPHRASE:?}
+      Insights__ServiceUrl: http://orgyntra-ai:8090
+      Insights__ApiKey: ${AI_API_KEY:?}
+      SignUp__IsOpen: ${SIGN_UP_OPEN:-true}
+      Seed__AdminEmail: ${ADMIN_EMAIL:?}
+      Seed__AdminPassword: ${ADMIN_PASSWORD:?}
+      Mail__Host: ${MAIL_HOST:?run orgyntra-mail first}
+      Mail__Port: ${MAIL_PORT:-587}
+      Mail__Security: ${MAIL_SECURITY:-StartTls}
+      Mail__UserName: ${MAIL_USER:-}
+      Mail__Password: ${MAIL_PASSWORD:-}
+      Mail__FromAddress: ${MAIL_FROM:?run orgyntra-mail first}
+    volumes:
+      - ./keys:/keys
+    ports:
+      - "127.0.0.1:${API_PORT:-8081}:8080"
+    networks: [default, shared]
+    healthcheck:
+      # The image has no curl; bash can speak HTTP by itself.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      start_interval: 3s
+    mem_limit: 1g
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  orgyntra-ai:
+    image: orgyntra-ai:${IMAGE_TAG}
+    restart: unless-stopped
+    environment:
+      AI_API_KEY: ${AI_API_KEY}
+      OLLAMA_URL: ${OLLAMA_URL:?}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:?}
+      # The same values as the other application uses, or the model is loaded again at every switch.
+      OLLAMA_CONTEXT_SIZE: ${OLLAMA_CONTEXT_SIZE:?}
+      OLLAMA_NUM_THREAD: ${OLLAMA_NUM_THREAD:-}
+    networks: [default, shared]
+    mem_limit: 512m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  shared:
+    name: ${SHARED_NETWORK:?}
+    external: true

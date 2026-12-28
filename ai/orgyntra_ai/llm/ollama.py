@@ -6,13 +6,13 @@ from orgyntra_ai.llm.model import ModelUnavailableError
 
 
 class OllamaModel:
-    """The Ollama server is shared: the context size must stay the one its other user has, or each switch loads the
-    model again. For the same reason nothing is said about how long it stays loaded."""
+    """The Ollama server is shared: the context size and the number of threads must be those its other user has, or
+    each switch loads the model again. For the same reason nothing is said about how long it stays loaded."""
 
-    def __init__(self, client: httpx.Client, name: str, context_size: int) -> None:
+    def __init__(self, client: httpx.Client, name: str, context_size: int, threads: int | None = None) -> None:
         self._client = client
         self._name = name
-        self._context_size = context_size
+        self._options = {"num_ctx": context_size} | ({"num_thread": threads} if threads else {})
 
     @property
     def name(self) -> str:
@@ -26,7 +26,7 @@ class OllamaModel:
                     "model": self._name,
                     "stream": False,
                     "format": schema,
-                    "options": {"temperature": 0, "seed": 1, "num_ctx": self._context_size, "num_predict": max_tokens},
+                    "options": {"temperature": 0, "seed": 1, "num_predict": max_tokens} | self._options,
                     "messages": [{"role": "system", "content": instructions}, {"role": "user", "content": data}],
                 },
             )

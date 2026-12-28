@@ -33,7 +33,7 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     settings = Settings.from_environment()
     client = httpx.Client(base_url=settings.ollama_url, timeout=settings.timeout_seconds)
-    model = OllamaModel(client, settings.model, settings.context_size)
+    model = OllamaModel(client, settings.model, settings.context_size, settings.threads)
     classifier, writer = CommentClassifier(model), ThemeWriter(model)
 
     rows = read()

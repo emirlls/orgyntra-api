@@ -1,6 +1,7 @@
 .git/
 .idea/
 .vs/
+deploy/
 docs/
 test/
 **/bin/
