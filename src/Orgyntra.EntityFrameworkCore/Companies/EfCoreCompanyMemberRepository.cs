@@ -101,6 +101,20 @@ public class EfCoreCompanyMemberRepository : EfCoreRepository<OrgyntraDbContext,
         }
     }
 
+    public async Task<List<string>> GetNameWordsAsync(Guid companyId, CancellationToken cancellationToken = default)
+    {
+        using (DataFilter.Disable<IMultiTenant>())
+        {
+            var database = await GetDbContextAsync();
+            var names = await (
+                from member in database.CompanyMembers
+                join user in database.Users on member.UserId equals user.Id
+                where member.TenantId == companyId
+                select user.Name + " " + user.Surname).Distinct().ToListAsync(GetCancellationToken(cancellationToken));
+            return names.SelectMany(n => n.Split([' ', '-', '.'], StringSplitOptions.RemoveEmptyEntries)).Distinct().ToList();
+        }
+    }
+
     public async Task<Dictionary<Guid, int>> CountActiveAsync(IReadOnlyCollection<Guid> companyIds, CancellationToken cancellationToken = default)
     {
         using (DataFilter.Disable<IMultiTenant>())

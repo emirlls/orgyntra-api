@@ -124,6 +124,9 @@ public class SurveyInviteesDto
 
     public string? InviteCode { get; set; }
 
+    /// <summary>How many answered. Nobody is told who.</summary>
+    public int ResponseCount { get; set; }
+
     /// <summary>People who may answer, each counted once.</summary>
     public int InvitedCount { get; set; }
 }
@@ -155,6 +158,36 @@ public class MySurveyDto
     public string? Description { get; set; }
 
     public DateTime EndsAt { get; set; }
+
+    public bool HasAnswered { get; set; }
+}
+
+public class MySurveyDetailsDto : MySurveyDto
+{
+    public List<QuestionDto> Questions { get; set; } = [];
+
+    /// <summary>The member's own, as they were stored; empty before the first time.</summary>
+    public List<AnswerDto> Answers { get; set; } = [];
+}
+
+public class AnswerDto
+{
+    public Guid QuestionId { get; set; }
+
+    /// <summary>1 to 5 on a scale; 1 yes, 2 no, 3 not sure.</summary>
+    public int? Number { get; set; }
+
+    [MaxLength(SurveyConstants.MaxOptions)]
+    public List<Guid> OptionIds { get; set; } = [];
+
+    [StringLength(SurveyConstants.AnswerMaxLength)]
+    public string? Text { get; set; }
+}
+
+public class AnswersInput
+{
+    [MaxLength(SurveyConstants.MaxQuestions)]
+    public List<AnswerDto> Answers { get; set; } = [];
 }
 
 public class SurveyJoinInput

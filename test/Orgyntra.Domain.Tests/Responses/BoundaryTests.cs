@@ -1,0 +1,43 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Shouldly;
+using Xunit;
+
+namespace Orgyntra.Responses;
+
+/// <summary>The side that stores answers must not be able to learn whose they are.</summary>
+public class BoundaryTests
+{
+    private const BindingFlags Everything = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+
+    private static readonly Type[] AnswerSide = typeof(PendingResponse).Assembly.GetTypes()
+        .Where(t => t.Namespace == typeof(PendingResponse).Namespace).ToArray();
+
+    [Fact]
+    public void The_answers_side_refers_to_no_accounts_or_members()
+    {
+        string[] forbidden = ["Orgyntra.Companies", "Orgyntra.Accounts", "Orgyntra.Participation", "Volo.Abp.Identity", "Volo.Abp.Users"];
+        var used = AnswerSide.SelectMany(type => type.GetFields(Everything).Select(f => f.FieldType)
+            .Concat(type.GetProperties(Everything).Select(p => p.PropertyType))
+            .Concat(type.GetMethods(Everything).SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType)
+                .Concat(m.GetMethodBody()?.LocalVariables.Select(v => v.LocalType) ?? [])))
+            .Concat(type.GetConstructors(Everything).SelectMany(c => c.GetParameters().Select(p => p.ParameterType)))
+            .SelectMany(Unfold).Select(t => (Holder: type.Name, Used: t.FullName ?? "")));
+
+        used.Where(x => forbidden.Any(f => x.Used.StartsWith(f, StringComparison.Ordinal))).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(typeof(PendingResponse), "AnswersJson DepartmentId Id Pseudonym SurveyId TenantId")]
+    [InlineData(typeof(SurveyResultGroup), "Department Id ResponseCount SurveyId TenantId")]
+    [InlineData(typeof(SurveyTally), "Count GroupId Id Number OptionId QuestionId TenantId")]
+    [InlineData(typeof(SurveyComment), "Id QuestionId SurveyId TenantId Text")]
+    public void Stored_answers_hold_no_account_or_time(Type entity, string properties)
+        => string.Join(' ', entity.GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal)).ShouldBe(properties);
+
+    private static IEnumerable<Type> Unfold(Type type)
+        => type.IsGenericType ? type.GetGenericArguments().SelectMany(Unfold).Append(type.GetGenericTypeDefinition())
+            : type.HasElementType ? Unfold(type.GetElementType()!) : [type];
+}

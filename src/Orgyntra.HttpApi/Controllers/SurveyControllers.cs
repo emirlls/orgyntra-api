@@ -58,6 +58,12 @@ public class MySurveyController(IMySurveyAppService surveys) : OrgyntraControlle
     [HttpGet]
     public Task<ListResultDto<MySurveyDto>> GetListAsync() => surveys.GetListAsync();
 
+    [HttpGet("{id:guid}")]
+    public Task<MySurveyDetailsDto> GetAsync(Guid id) => surveys.GetAsync(id);
+
+    [HttpPut("{id:guid}/answers")]
+    public Task AnswerAsync(Guid id, AnswersInput input) => surveys.AnswerAsync(id, input);
+
     [HttpPost("join")]
     public Task<SurveyJoinedDto> JoinAsync(SurveyJoinInput input) => surveys.JoinAsync(input);
 }

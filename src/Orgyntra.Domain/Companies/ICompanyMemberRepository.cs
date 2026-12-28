@@ -28,6 +28,9 @@ public interface ICompanyMemberRepository : IRepository<CompanyMember, Guid>
     Task<(int Total, List<MemberProfile> Page)> GetProfilesAsync(
         Guid companyId, MemberFilter filter, int skip, int take, CancellationToken cancellationToken = default);
 
+    /// <summary>Each word of the first names and surnames, of those who left as well.</summary>
+    Task<List<string>> GetNameWordsAsync(Guid companyId, CancellationToken cancellationToken = default);
+
     /// <summary>Active members per company; companies without any are left out.</summary>
     Task<Dictionary<Guid, int>> CountActiveAsync(IReadOnlyCollection<Guid> companyIds, CancellationToken cancellationToken = default);
 }

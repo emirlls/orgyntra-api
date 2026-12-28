@@ -42,6 +42,7 @@
     "Mail:CompanyInvitation:Subject": "{0} invites you to Orgyntra",
     "Mail:CompanyInvitation:Body": "{0} uses Orgyntra to collect what employees think without showing names. Use the button below to join; you choose your own password.",
     "Mail:CompanyInvitation:Action": "Open the invitation",
-    "Mail:CompanyInvitation:Footnote": "The link is personal, works once and is valid for 7 days. Do not share it."
+    "Mail:CompanyInvitation:Footnote": "The link is personal, works once and is valid for 7 days. Do not share it.",
+    "Orgyntra:Survey:AnswersInvalid": "Answers are missing or do not fit the questions. Reload the page and try again."
   }
 }

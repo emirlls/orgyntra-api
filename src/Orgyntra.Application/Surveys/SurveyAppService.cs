@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Orgyntra.Companies;
 using Orgyntra.Permissions;
+using Orgyntra.Responses;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
@@ -20,19 +21,22 @@ public class SurveyAppService : OrgyntraAppService, ISurveyAppService
     private readonly IRepository<Team, Guid> _teams;
     private readonly ICompanyMemberRepository _members;
     private readonly SurveyDesk _desk;
+    private readonly ResponseDesk _responses;
 
     public SurveyAppService(
         ISurveyRepository surveys,
         IRepository<SurveyInvitation, Guid> invitations,
         IRepository<Team, Guid> teams,
         ICompanyMemberRepository members,
-        SurveyDesk desk)
+        SurveyDesk desk,
+        ResponseDesk responses)
     {
         _surveys = surveys;
         _invitations = invitations;
         _teams = teams;
         _members = members;
         _desk = desk;
+        _responses = responses;
     }
 
     public async Task<PagedResultDto<SurveyListItemDto>> GetListAsync(PagedResultRequestDto input)
@@ -108,6 +112,7 @@ public class SurveyAppService : OrgyntraAppService, ISurveyAppService
             }).ToList(),
             LinkCount = invitations.Count(x => x.Audience == SurveyAudience.Link),
             InviteCode = survey.InviteCode,
+            ResponseCount = survey.ResponseCount ?? await _responses.CountAsync(id),
             InvitedCount = survey.InvitedCount ?? await _surveys.CountInvitedAsync(id)
         };
     }
@@ -138,14 +143,6 @@ public class SurveyAppService : OrgyntraAppService, ISurveyAppService
         Status = survey.Status,
         EndsAt = survey.EndsAt,
         ConcurrencyStamp = survey.ConcurrencyStamp,
-        Questions = survey.Questions.OrderBy(q => q.Order).Select(q => new QuestionDto
-        {
-            Id = q.Id,
-            Kind = q.Kind,
-            Topic = q.Topic,
-            Text = q.Text,
-            IsRequired = q.IsRequired,
-            Options = q.Options.OrderBy(o => o.Order).Select(o => new OptionDto { Id = o.Id, Text = o.Text }).ToList()
-        }).ToList()
+        Questions = QuestionDtos.From(survey)
     };
 }

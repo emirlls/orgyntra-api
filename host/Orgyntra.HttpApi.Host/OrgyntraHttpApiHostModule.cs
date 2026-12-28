@@ -111,6 +111,7 @@ public class OrgyntraHttpApiHostModule : AbpModule
             options.Map(ErrorCodes.SurveyEndNotInFuture, HttpStatusCode.Conflict);
             options.Map(ErrorCodes.QuestionOptionsInvalid, HttpStatusCode.BadRequest);
             options.Map(ErrorCodes.SurveyLinkInvalid, HttpStatusCode.NotFound);
+            options.Map(ErrorCodes.AnswersInvalid, HttpStatusCode.BadRequest);
             options.Map(ErrorCodes.SurveyNotOpen, HttpStatusCode.Conflict);
         });
 
@@ -134,6 +135,11 @@ public class OrgyntraHttpApiHostModule : AbpModule
         if (configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
         {
             keys.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+        }
+        else if (!services.GetAbpHostEnvironment().IsDevelopment())
+        {
+            // They open the survey secrets; with keys that vanish on a restart nobody could update an answer.
+            throw new InvalidOperationException("DataProtection:KeysPath must be set.");
         }
     }
 
@@ -201,6 +207,7 @@ public class OrgyntraHttpApiHostModule : AbpModule
         OnApplicationInitialization(context);
         await context.AddBackgroundWorkerAsync<SurveyCloser>();
         await context.AddBackgroundWorkerAsync<EmailTicketCleaner>();
+        await context.AddBackgroundWorkerAsync<DeletedAnswerCleaner>();
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)

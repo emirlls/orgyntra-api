@@ -10,6 +10,12 @@ public sealed record DueSurvey(Guid Id, Guid CompanyId);
 
 public interface ISurveyRepository : IRepository<Survey, Guid>
 {
+    /// <summary>
+    /// Holds the survey until the transaction ends. Many can answer at once; closing it is exclusive. To be called
+    /// before the survey is read.
+    /// </summary>
+    Task LockAsync(Guid surveyId, bool exclusive, CancellationToken cancellationToken = default);
+
     /// <summary>Active members invited in any way; each counts once.</summary>
     Task<int> CountInvitedAsync(Guid surveyId, CancellationToken cancellationToken = default);
 

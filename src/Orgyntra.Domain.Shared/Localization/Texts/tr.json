@@ -42,6 +42,7 @@
     "Mail:CompanyInvitation:Subject": "{0} sizi Orgyntra’ya davet ediyor",
     "Mail:CompanyInvitation:Body": "{0}, çalışan görüşlerini isim göstermeden toplamak için Orgyntra kullanıyor. Katılmak için aşağıdaki düğmeyi kullanın; parolanızı kendiniz belirlersiniz.",
     "Mail:CompanyInvitation:Action": "Daveti aç",
-    "Mail:CompanyInvitation:Footnote": "Bağlantı size özeldir, bir kez kullanılır ve 7 gün geçerlidir. Kimseyle paylaşmayın."
+    "Mail:CompanyInvitation:Footnote": "Bağlantı size özeldir, bir kez kullanılır ve 7 gün geçerlidir. Kimseyle paylaşmayın.",
+    "Orgyntra:Survey:AnswersInvalid": "Yanıtlar eksik veya sorulara uymuyor. Sayfayı yenileyip yeniden deneyin."
   }
 }
