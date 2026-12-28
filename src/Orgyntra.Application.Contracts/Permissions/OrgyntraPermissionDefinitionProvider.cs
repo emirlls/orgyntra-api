@@ -11,8 +11,14 @@ public class OrgyntraPermissionDefinitionProvider : PermissionDefinitionProvider
     public override void Define(IPermissionDefinitionContext context)
     {
         var company = context.AddGroup(OrgyntraPermissions.Company.Group, Text(OrgyntraPermissions.Company.Group));
-        company.AddPermission(OrgyntraPermissions.Company.Default, Text(OrgyntraPermissions.Company.Default), MultiTenancySides.Tenant)
-            .AddChild(OrgyntraPermissions.Company.Manage, Text(OrgyntraPermissions.Company.Manage), MultiTenancySides.Tenant);
+        foreach (var permission in new[]
+                 {
+                     OrgyntraPermissions.Company.Default, OrgyntraPermissions.Company.Manage,
+                     OrgyntraPermissions.Company.ViewPeople, OrgyntraPermissions.Company.ManagePeople
+                 })
+        {
+            company.AddPermission(permission, Text(permission), MultiTenancySides.Tenant);
+        }
 
         var platform = context.AddGroup(OrgyntraPermissions.Platform.Group, Text(OrgyntraPermissions.Platform.Group));
         platform.AddPermission(OrgyntraPermissions.Platform.Companies, Text(OrgyntraPermissions.Platform.Companies), MultiTenancySides.Host);
