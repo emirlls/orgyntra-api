@@ -1,6 +1,5 @@
 using System;
-using System.Security.Cryptography;
-using System.Text;
+using Orgyntra.Accounts;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.MultiTenancy;
@@ -9,7 +8,8 @@ namespace Orgyntra.Companies;
 
 /// <summary>
 /// A pending invitation of one address to a company. It is deleted when it is accepted or cancelled, so every row is
-/// still open. Only the hash of its link's token is kept: the database alone does not let anyone in.
+/// still open. Its link is sent to that address and shown to nobody else, so whoever opens it has proven
+/// the address.
 /// </summary>
 public class CompanyInvitation : AggregateRoot<Guid>, IMultiTenant
 {
@@ -44,7 +44,7 @@ public class CompanyInvitation : AggregateRoot<Guid>, IMultiTenant
 
         TenantId = Check.NotDefaultOrNull<Guid>(tenantId, nameof(tenantId));
         Email = Check.NotNullOrWhiteSpace(email, nameof(email)).Trim();
-        NormalizedEmail = Normalize(email);
+        NormalizedEmail = EmailAddresses.Normalize(email);
         Role = role;
         DepartmentId = departmentId;
         TeamId = teamId;
@@ -54,17 +54,13 @@ public class CompanyInvitation : AggregateRoot<Guid>, IMultiTenant
     /// <returns>The token of the link, which cannot be read again later.</returns>
     public string IssueToken(DateTime now)
     {
-        var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
-        TokenHash = Hash(token);
+        var token = SecretToken.Create();
+        TokenHash = SecretToken.Hash(token);
         ExpiresAt = now + Lifetime;
         return token;
     }
 
     public bool IsExpired(DateTime now) => now >= ExpiresAt;
 
-    public bool IsFor(string email) => NormalizedEmail == Normalize(email);
-
-    public static string Normalize(string email) => email.Trim().ToUpperInvariant();
-
-    public static string Hash(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+    public bool IsFor(string email) => NormalizedEmail == EmailAddresses.Normalize(email);
 }

@@ -14,3 +14,6 @@ Logs/
 *.pfx
 **/appsettings.secrets.json
 backups/
+
+# E-mails written to disk in development
+mail-pickup/

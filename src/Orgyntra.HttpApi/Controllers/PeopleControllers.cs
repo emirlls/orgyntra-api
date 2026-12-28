@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Orgyntra.Accounts;
 using Orgyntra.Companies;
 using Volo.Abp.Application.Dtos;
 
@@ -69,10 +70,10 @@ public class InvitationController(IInvitationAppService invitations) : OrgyntraC
     public Task<ListResultDto<InvitationDto>> GetListAsync() => invitations.GetListAsync();
 
     [HttpPost]
-    public Task<InvitationLinkDto> CreateAsync(InvitationInput input) => invitations.CreateAsync(input);
+    public Task CreateAsync(InvitationInput input) => invitations.CreateAsync(input);
 
-    [HttpPost("{id:guid}/renew")]
-    public Task<InvitationLinkDto> RenewAsync(Guid id) => invitations.RenewAsync(id);
+    [HttpPost("{id:guid}/resend")]
+    public Task ResendAsync(Guid id) => invitations.ResendAsync(id);
 
     [HttpDelete("{id:guid}")]
     public Task CancelAsync(Guid id) => invitations.CancelAsync(id);
@@ -85,7 +86,7 @@ public class InvitationAcceptanceController(IInvitationAcceptanceAppService acce
 {
     [AllowAnonymous]
     [HttpPost("preview")]
-    public Task<InvitationPreviewDto> PreviewAsync(InvitationTokenInput input) => acceptance.PreviewAsync(input);
+    public Task<InvitationPreviewDto> PreviewAsync(EmailTokenInput input) => acceptance.PreviewAsync(input);
 
     [AllowAnonymous]
     [HttpPost("sign-up")]
@@ -93,5 +94,5 @@ public class InvitationAcceptanceController(IInvitationAcceptanceAppService acce
 
     [Authorize]
     [HttpPost]
-    public Task<InvitationAcceptedDto> AcceptAsync(InvitationTokenInput input) => acceptance.AcceptAsync(input);
+    public Task<InvitationAcceptedDto> AcceptAsync(EmailTokenInput input) => acceptance.AcceptAsync(input);
 }

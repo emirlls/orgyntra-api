@@ -70,6 +70,11 @@ public class EfCoreCompanyMemberRepository : EfCoreRepository<OrgyntraDbContext,
                 query = query.Where(x => database.TeamMembers.Any(t => t.TeamId == teamId && t.MemberId == x.member.Id));
             }
 
+            if (filter.MemberIds is { } memberIds)
+            {
+                query = query.Where(x => memberIds.Contains(x.member.Id));
+            }
+
             if (!string.IsNullOrWhiteSpace(filter.Text))
             {
                 var text = filter.Text.Trim().ToLower();

@@ -25,6 +25,7 @@ public class AccountDirectory : DomainService
 
     /// <exception cref="BusinessException">The e-mail address belongs to another account.</exception>
     /// <exception cref="AbpIdentityResultException">The password or address breaks an identity rule.</exception>
+    /// <remarks>The caller has made sure that the person reads the mail of this address.</remarks>
     public async Task<IdentityUser> CreateAsync(NewAccount account)
     {
         using (CurrentTenant.Change(null))
@@ -43,7 +44,31 @@ public class AccountDirectory : DomainService
                 Name = account.Name.Trim(),
                 Surname = account.Surname.Trim()
             };
+            user.SetEmailConfirmed(true);
             (await _users.CreateAsync(user, account.Password)).CheckErrors();
+            return user;
+        }
+    }
+
+    public async Task<IdentityUser?> FindAsync(string email)
+    {
+        using (CurrentTenant.Change(null))
+        {
+            return await _users.FindByEmailAsync(email.Trim());
+        }
+    }
+
+    /// <exception cref="AbpIdentityResultException">The password breaks an identity rule.</exception>
+    public async Task<IdentityUser> ResetPasswordAsync(string email, string password)
+    {
+        using (CurrentTenant.Change(null))
+        {
+            await _identityOptions.SetAsync();
+            var user = await _users.FindByEmailAsync(email) ?? throw new BusinessException(ErrorCodes.EmailLinkInvalid);
+            (await _users.ResetPasswordAsync(user, await _users.GeneratePasswordResetTokenAsync(user), password)).CheckErrors();
+            // Someone who forgot the password has often locked the account while trying.
+            (await _users.SetLockoutEndDateAsync(user, null)).CheckErrors();
+            (await _users.ResetAccessFailedCountAsync(user)).CheckErrors();
             return user;
         }
     }

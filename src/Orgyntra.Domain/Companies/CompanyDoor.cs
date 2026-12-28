@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Orgyntra.Accounts;
 using Volo.Abp;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
@@ -55,7 +56,7 @@ public class CompanyDoor : DomainService
             await _teams.GetAsync(team);
         }
 
-        var normalizedEmail = CompanyInvitation.Normalize(email);
+        var normalizedEmail = EmailAddresses.Normalize(email);
         if (await FindUserAsync(normalizedEmail) is { } user && await _members.FindActiveAsync(companyId, user.Id) is not null)
         {
             throw new BusinessException(ErrorCodes.AlreadyMember);
@@ -75,7 +76,7 @@ public class CompanyDoor : DomainService
     /// <summary>Finds the open invitation of a link, whatever company is current.</summary>
     public async Task<CompanyInvitation> GetByTokenAsync(string token)
     {
-        var hash = CompanyInvitation.Hash(token);
+        var hash = SecretToken.Hash(token);
         using (_dataFilter.Disable<IMultiTenant>())
         {
             var invitation = await _invitations.FindAsync(x => x.TokenHash == hash);

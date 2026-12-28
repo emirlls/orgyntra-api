@@ -5,21 +5,30 @@ using Orgyntra.Accounts;
 
 namespace Orgyntra.Controllers;
 
-/// <summary>Opening a company; needs no account.</summary>
 [AllowAnonymous]
 [Route(Api + "/sign-up")]
-public class SignUpController : OrgyntraController, ISignUpAppService
+public class SignUpController(ISignUpAppService signUp) : OrgyntraController, ISignUpAppService
 {
-    private readonly ISignUpAppService _signUp;
-
-    public SignUpController(ISignUpAppService signUp)
-    {
-        _signUp = signUp;
-    }
-
     [HttpGet]
-    public Task<SignUpStatusDto> GetStatusAsync() => _signUp.GetStatusAsync();
+    public Task<SignUpStatusDto> GetStatusAsync() => signUp.GetStatusAsync();
+
+    [HttpPost("request")]
+    public Task RequestAsync(EmailInput input) => signUp.RequestAsync(input);
+
+    [HttpPost("preview")]
+    public Task<EmailLinkDto> PreviewAsync(EmailTokenInput input) => signUp.PreviewAsync(input);
 
     [HttpPost]
-    public Task<SignUpResultDto> SignUpAsync(SignUpInput input) => _signUp.SignUpAsync(input);
+    public Task<SignUpResultDto> SignUpAsync(SignUpInput input) => signUp.SignUpAsync(input);
+}
+
+[AllowAnonymous]
+[Route(Api + "/password-reset")]
+public class PasswordResetController(IPasswordResetAppService passwordReset) : OrgyntraController, IPasswordResetAppService
+{
+    [HttpPost("request")]
+    public Task RequestAsync(EmailInput input) => passwordReset.RequestAsync(input);
+
+    [HttpPost]
+    public Task ResetAsync(PasswordResetInput input) => passwordReset.ResetAsync(input);
 }

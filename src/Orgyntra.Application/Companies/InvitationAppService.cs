@@ -2,9 +2,11 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using Orgyntra.Mailing;
 using Orgyntra.Permissions;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.TenantManagement;
 
 namespace Orgyntra.Companies;
 
@@ -12,12 +14,17 @@ namespace Orgyntra.Companies;
 public class InvitationAppService : OrgyntraAppService, IInvitationAppService
 {
     private readonly IRepository<CompanyInvitation, Guid> _invitations;
+    private readonly ITenantRepository _companies;
     private readonly CompanyDoor _door;
+    private readonly Letters _letters;
 
-    public InvitationAppService(IRepository<CompanyInvitation, Guid> invitations, CompanyDoor door)
+    public InvitationAppService(
+        IRepository<CompanyInvitation, Guid> invitations, ITenantRepository companies, CompanyDoor door, Letters letters)
     {
         _invitations = invitations;
+        _companies = companies;
         _door = door;
+        _letters = letters;
     }
 
     public async Task<ListResultDto<InvitationDto>> GetListAsync()
@@ -32,19 +39,29 @@ public class InvitationAppService : OrgyntraAppService, IInvitationAppService
             IsExpired = x.IsExpired(Clock.Now)
         }).ToList());
 
-    public async Task<InvitationLinkDto> CreateAsync(InvitationInput input)
+    public async Task CreateAsync(InvitationInput input)
     {
         var (invitation, token) = await _door.InviteAsync(input.Email, input.Role, input.DepartmentId, input.TeamId);
-        return new InvitationLinkDto { Id = invitation.Id, Token = token, ExpiresAt = invitation.ExpiresAt };
+        await SendAsync(invitation, token);
     }
 
-    public async Task<InvitationLinkDto> RenewAsync(Guid id)
+    public async Task ResendAsync(Guid id)
     {
         var invitation = await _invitations.GetAsync(id);
         var token = invitation.IssueToken(Clock.Now);
-        await _invitations.UpdateAsync(invitation);
-        return new InvitationLinkDto { Id = id, Token = token, ExpiresAt = invitation.ExpiresAt };
+        await _invitations.UpdateAsync(invitation, autoSave: true);
+        await SendAsync(invitation, token);
     }
 
     public async Task CancelAsync(Guid id) => await _invitations.DeleteAsync(await _invitations.GetAsync(id));
+
+    /// <summary>When the mail is not taken, the error undoes the invitation as well.</summary>
+    private async Task SendAsync(CompanyInvitation invitation, string token)
+    {
+        using (CurrentTenant.Change(null))
+        {
+            var company = await _companies.GetAsync(invitation.TenantId!.Value, includeDetails: false);
+            await _letters.SendCompanyInvitationAsync(invitation.Email, company.Name, token);
+        }
+    }
 }

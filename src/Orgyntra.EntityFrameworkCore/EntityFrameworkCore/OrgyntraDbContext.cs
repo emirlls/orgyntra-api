@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Orgyntra.Accounts;
 using Orgyntra.Companies;
+using Orgyntra.Surveys;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
@@ -34,6 +36,9 @@ public class OrgyntraDbContext : AbpDbContext<OrgyntraDbContext>, IIdentityDbCon
     public DbSet<Team> Teams { get; set; } = default!;
     public DbSet<TeamMember> TeamMembers { get; set; } = default!;
     public DbSet<CompanyInvitation> CompanyInvitations { get; set; } = default!;
+    public DbSet<EmailTicket> EmailTickets { get; set; } = default!;
+    public DbSet<Survey> Surveys { get; set; } = default!;
+    public DbSet<SurveyInvitation> SurveyInvitations { get; set; } = default!;
 
     public DbSet<IdentityUser> Users { get; set; } = default!;
     public DbSet<IdentityRole> Roles { get; set; } = default!;

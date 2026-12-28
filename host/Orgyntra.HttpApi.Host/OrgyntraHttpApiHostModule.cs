@@ -15,8 +15,10 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.OpenApi;
 using OpenIddict.Server.AspNetCore;
 using OpenIddict.Validation.AspNetCore;
+using Orgyntra.BackgroundWork;
 using Orgyntra.EntityFrameworkCore;
 using Orgyntra.HealthChecks;
+using Orgyntra.Mailing;
 using Orgyntra.MultiTenancy;
 using Orgyntra.Security;
 using Volo.Abp;
@@ -24,6 +26,7 @@ using Volo.Abp.AspNetCore.ExceptionHandling;
 using Volo.Abp.AspNetCore.Serilog;
 using Volo.Abp.Auditing;
 using Volo.Abp.Autofac;
+using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Identity.AspNetCore;
 using Volo.Abp.Modularity;
 using Volo.Abp.MultiTenancy;
@@ -100,11 +103,21 @@ public class OrgyntraHttpApiHostModule : AbpModule
             options.Map(ErrorCodes.AlreadyMember, HttpStatusCode.Conflict);
             options.Map(ErrorCodes.AlreadyInvited, HttpStatusCode.Conflict);
             options.Map(ErrorCodes.InvitationInvalid, HttpStatusCode.Gone);
+            options.Map(ErrorCodes.EmailLinkInvalid, HttpStatusCode.Gone);
+            options.Map(ErrorCodes.MailNotSent, HttpStatusCode.ServiceUnavailable);
+            options.Map(ErrorCodes.SurveyWrongStatus, HttpStatusCode.Conflict);
+            options.Map(ErrorCodes.SurveyWithoutQuestions, HttpStatusCode.Conflict);
+            options.Map(ErrorCodes.SurveyWithoutInvitees, HttpStatusCode.Conflict);
+            options.Map(ErrorCodes.SurveyEndNotInFuture, HttpStatusCode.Conflict);
+            options.Map(ErrorCodes.QuestionOptionsInvalid, HttpStatusCode.BadRequest);
+            options.Map(ErrorCodes.SurveyLinkInvalid, HttpStatusCode.NotFound);
+            options.Map(ErrorCodes.SurveyNotOpen, HttpStatusCode.Conflict);
         });
 
         ConfigureSignIn(services, configuration);
         ConfigureProxyHeaders(configuration);
         ConfigureSwagger(services);
+        ConfigureMail(services, configuration);
         services.AddRequestLimits(configuration);
         services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
@@ -147,6 +160,20 @@ public class OrgyntraHttpApiHostModule : AbpModule
         }
     }
 
+    private void ConfigureMail(IServiceCollection services, IConfiguration configuration)
+    {
+        var section = configuration.GetSection(MailOptions.Section);
+        var options = section.Get<MailOptions>() ?? new MailOptions();
+        // Without e-mail nobody could open an account, so it is better not to start.
+        if (string.IsNullOrWhiteSpace(options.FromAddress)
+            || (string.IsNullOrWhiteSpace(options.Host) && string.IsNullOrWhiteSpace(options.PickupDirectory)))
+        {
+            throw new InvalidOperationException("Mail:FromAddress and Mail:Host (or, for development, Mail:PickupDirectory) must be set.");
+        }
+
+        Configure<MailOptions>(section);
+    }
+
     /// <summary>Only when nginx is in front, which overwrites these headers; otherwise a caller could make them up.</summary>
     private void ConfigureProxyHeaders(IConfiguration configuration)
     {
@@ -168,6 +195,13 @@ public class OrgyntraHttpApiHostModule : AbpModule
             options.DocInclusionPredicate((_, description) => description.RelativePath?.StartsWith("api/app/") == true);
             options.CustomSchemaIds(type => type.FullName);
         });
+
+    public override async Task OnApplicationInitializationAsync(ApplicationInitializationContext context)
+    {
+        OnApplicationInitialization(context);
+        await context.AddBackgroundWorkerAsync<SurveyCloser>();
+        await context.AddBackgroundWorkerAsync<EmailTicketCleaner>();
+    }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
     {

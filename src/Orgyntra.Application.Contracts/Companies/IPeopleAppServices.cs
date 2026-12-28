@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Orgyntra.Accounts;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 
@@ -46,10 +47,11 @@ public interface IInvitationAppService : IApplicationService
 {
     Task<ListResultDto<InvitationDto>> GetListAsync();
 
-    Task<InvitationLinkDto> CreateAsync(InvitationInput input);
+    /// <summary>Sends the link to the address; the inviting administrator never sees it.</summary>
+    Task CreateAsync(InvitationInput input);
 
-    /// <summary>Makes a new link; the old one stops working.</summary>
-    Task<InvitationLinkDto> RenewAsync(Guid id);
+    /// <summary>Sends a new link; the old one stops working.</summary>
+    Task ResendAsync(Guid id);
 
     Task CancelAsync(Guid id);
 }
@@ -57,11 +59,11 @@ public interface IInvitationAppService : IApplicationService
 /// <summary>The side of the person who was invited.</summary>
 public interface IInvitationAcceptanceAppService : IApplicationService
 {
-    Task<InvitationPreviewDto> PreviewAsync(InvitationTokenInput input);
+    Task<InvitationPreviewDto> PreviewAsync(EmailTokenInput input);
 
     /// <summary>For someone without an account.</summary>
     Task<InvitationAcceptedDto> SignUpAsync(InvitationSignUpInput input);
 
     /// <summary>For the signed-in account.</summary>
-    Task<InvitationAcceptedDto> AcceptAsync(InvitationTokenInput input);
+    Task<InvitationAcceptedDto> AcceptAsync(EmailTokenInput input);
 }

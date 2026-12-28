@@ -25,7 +25,7 @@ public class InvitationAcceptanceAppService : OrgyntraAppService, IInvitationAcc
     }
 
     [AllowAnonymous]
-    public async Task<InvitationPreviewDto> PreviewAsync(InvitationTokenInput input)
+    public async Task<InvitationPreviewDto> PreviewAsync(EmailTokenInput input)
     {
         var invitation = await _door.GetByTokenAsync(input.Token);
         using (CurrentTenant.Change(null))
@@ -52,7 +52,7 @@ public class InvitationAcceptanceAppService : OrgyntraAppService, IInvitationAcc
     }
 
     [Authorize]
-    public async Task<InvitationAcceptedDto> AcceptAsync(InvitationTokenInput input)
+    public async Task<InvitationAcceptedDto> AcceptAsync(EmailTokenInput input)
     {
         var invitation = await _door.GetByTokenAsync(input.Token);
         using (CurrentTenant.Change(null))

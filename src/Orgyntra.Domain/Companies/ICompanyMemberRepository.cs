@@ -9,7 +9,8 @@ namespace Orgyntra.Companies;
 /// <summary>A member with the account's name and address, which live on the platform side.</summary>
 public sealed record MemberProfile(Guid Id, string? Name, string? Surname, string Email, CompanyRole Role, Guid? DepartmentId);
 
-public sealed record MemberFilter(string? Text, Guid? DepartmentId, Guid? TeamId);
+public sealed record MemberFilter(
+    string? Text, Guid? DepartmentId, Guid? TeamId, IReadOnlyCollection<Guid>? MemberIds = null);
 
 /// <summary>The queries below name their company or account, so they work whatever company is current.</summary>
 public interface ICompanyMemberRepository : IRepository<CompanyMember, Guid>
