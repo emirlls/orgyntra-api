@@ -15,8 +15,14 @@ public static class CompanyRolePermissions
 
     private static readonly Dictionary<CompanyRole, HashSet<string>> ByRole = new()
     {
-        [CompanyRole.CompanyAdmin] = [.. EveryMember, OrgyntraPermissions.Company.Manage],
-        [CompanyRole.PeopleOps] = [.. EveryMember],
+        [CompanyRole.CompanyAdmin] = 
+        [
+            .. EveryMember,
+            OrgyntraPermissions.Company.Manage,
+            OrgyntraPermissions.Company.ViewPeople,
+            OrgyntraPermissions.Company.ManagePeople
+        ],
+        [CompanyRole.PeopleOps] = [.. EveryMember, OrgyntraPermissions.Company.ViewPeople],
         [CompanyRole.ReportViewer] = [.. EveryMember],
         [CompanyRole.Employee] = [.. EveryMember]
     };

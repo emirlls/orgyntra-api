@@ -13,5 +13,6 @@ public class CompanyMemberConfiguration : IEntityTypeConfiguration<CompanyMember
         // One membership per account and company, also when two invitations are accepted at the same moment.
         builder.HasIndex(x => new { x.TenantId, x.UserId }).IsUnique();
         builder.HasIndex(x => x.UserId);
+        builder.HasOne<Department>().WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.SetNull);
     }
 }

@@ -44,6 +44,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Seed:AdminPassword", Password);
         builder.UseSetting("RequestLimits:SignUpsPerHour", "1000");
         builder.UseSetting("RequestLimits:SignInsPerMinute", "1000");
+        builder.UseSetting("RequestLimits:InvitationsPerMinute", "1000");
         builder.ConfigureTestServices(services =>
         {
             services.Configure<AbpDbContextOptions>(options => options.Configure(context => context.DbContextOptions.UseSqlite(_connection)));

@@ -30,6 +30,10 @@ public class OrgyntraDbContext : AbpDbContext<OrgyntraDbContext>, IIdentityDbCon
     public const string MigrationsTable = "__migrations";
 
     public DbSet<CompanyMember> CompanyMembers { get; set; } = default!;
+    public DbSet<Department> Departments { get; set; } = default!;
+    public DbSet<Team> Teams { get; set; } = default!;
+    public DbSet<TeamMember> TeamMembers { get; set; } = default!;
+    public DbSet<CompanyInvitation> CompanyInvitations { get; set; } = default!;
 
     public DbSet<IdentityUser> Users { get; set; } = default!;
     public DbSet<IdentityRole> Roles { get; set; } = default!;

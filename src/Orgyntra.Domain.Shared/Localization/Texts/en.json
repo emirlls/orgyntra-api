@@ -4,9 +4,17 @@
     "Orgyntra:Company:NameTaken": "This company name is already in use.",
     "Orgyntra:Account:EmailTaken": "There is already an account with this e-mail address. Try signing in.",
     "Orgyntra:SignUp:Closed": "New company sign-up is closed right now.",
+    "Orgyntra:Unit:NameTaken": "This name is already in use.",
+    "Orgyntra:Member:LastAdmin": "A company needs at least one administrator. Make someone else an administrator first.",
+    "Orgyntra:Member:AlreadyMember": "This person is already a member of the company.",
+    "Orgyntra:Invitation:AlreadyInvited": "This address already has an invitation. You can renew its link.",
+    "Orgyntra:Invitation:Invalid": "This invitation is not valid: it may have expired, been used or been cancelled. Ask your administrator for a new link.",
+    "Orgyntra:Invitation:OtherAddress": "This invitation is for another e-mail address. Sign in with that address.",
     "Permission:Orgyntra.Company": "Company",
     "Permission:Orgyntra.Company.Default": "View the company",
     "Permission:Orgyntra.Company.Manage": "Change company details",
+    "Permission:Orgyntra.Company.ViewPeople": "View members, departments and teams",
+    "Permission:Orgyntra.Company.ManagePeople": "Manage members, departments and teams",
     "Permission:Orgyntra.Platform": "Platform",
     "Permission:Orgyntra.Platform.Companies": "List companies"
   }

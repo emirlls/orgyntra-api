@@ -18,6 +18,7 @@ public static class RequestLimits
     {
         var signIns = configuration.GetValue("RequestLimits:SignInsPerMinute", 60);
         var signUps = configuration.GetValue("RequestLimits:SignUpsPerHour", 10);
+        var invitations = configuration.GetValue("RequestLimits:InvitationsPerMinute", 120);
 
         services.AddRateLimiter(options =>
         {
@@ -33,6 +34,12 @@ public static class RequestLimits
                 if (HttpMethods.IsPost(context.Request.Method) && context.Request.Path.StartsWithSegments("/api/app/sign-up"))
                 {
                     return Window($"sign-up:{address}", signUps, TimeSpan.FromHours(1));
+                }
+
+                // Reached only with an invitation, but hashing a password is costly; a whole office may join in one minute.
+                if (HttpMethods.IsPost(context.Request.Method) && context.Request.Path.StartsWithSegments("/api/app/invitation-acceptance"))
+                {
+                    return Window($"invitation:{address}", invitations, TimeSpan.FromMinutes(1));
                 }
 
                 return RateLimitPartition.GetNoLimiter("other");

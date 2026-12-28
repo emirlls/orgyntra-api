@@ -4,9 +4,17 @@
     "Orgyntra:Company:NameTaken": "Bu şirket adı kullanılıyor.",
     "Orgyntra:Account:EmailTaken": "Bu e-posta adresiyle açılmış bir hesap var. Giriş yapmayı deneyin.",
     "Orgyntra:SignUp:Closed": "Yeni şirket kaydı şu anda kapalı.",
+    "Orgyntra:Unit:NameTaken": "Bu ad kullanılıyor.",
+    "Orgyntra:Member:LastAdmin": "Şirkette en az bir yönetici kalmalı. Önce başka birini yönetici yapın.",
+    "Orgyntra:Member:AlreadyMember": "Bu kişi zaten şirketin üyesi.",
+    "Orgyntra:Invitation:AlreadyInvited": "Bu adrese gönderilmiş bir davet var. Bağlantısını yenileyebilirsiniz.",
+    "Orgyntra:Invitation:Invalid": "Bu davet geçersiz: süresi dolmuş, kullanılmış veya iptal edilmiş olabilir. Yöneticinizden yeni bir bağlantı isteyin.",
+    "Orgyntra:Invitation:OtherAddress": "Bu davet başka bir e-posta adresi için. O adresle giriş yapın.",
     "Permission:Orgyntra.Company": "Şirket",
     "Permission:Orgyntra.Company.Default": "Şirketi görüntüleme",
     "Permission:Orgyntra.Company.Manage": "Şirket bilgilerini değiştirme",
+    "Permission:Orgyntra.Company.ViewPeople": "Üyeleri, departmanları ve takımları görüntüleme",
+    "Permission:Orgyntra.Company.ManagePeople": "Üyeleri, departmanları ve takımları yönetme",
     "Permission:Orgyntra.Platform": "Platform",
     "Permission:Orgyntra.Platform.Companies": "Şirketleri listeleme"
   }

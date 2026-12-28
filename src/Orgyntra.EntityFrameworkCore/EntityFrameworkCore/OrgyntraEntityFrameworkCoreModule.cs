@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Orgyntra.Companies;
+using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.PostgreSql;
 using Volo.Abp.Identity.EntityFrameworkCore;
@@ -21,7 +22,11 @@ public class OrgyntraEntityFrameworkCoreModule : AbpModule
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         context.Services.AddAbpDbContext<OrgyntraDbContext>(options =>
-            options.AddRepository<CompanyMember, EfCoreCompanyMemberRepository>());
+        {
+            options.AddDefaultRepositories();
+            options.AddRepository<CompanyMember, EfCoreCompanyMemberRepository>();
+            options.AddRepository<TeamMember, EfCoreRepository<OrgyntraDbContext, TeamMember>>();
+        });
 
         Configure<AbpDbContextOptions>(options =>
             options.UseNpgsql(npgsql => npgsql.MigrationsHistoryTable(OrgyntraDbContext.MigrationsTable)));

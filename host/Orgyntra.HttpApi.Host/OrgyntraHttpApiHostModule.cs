@@ -95,6 +95,11 @@ public class OrgyntraHttpApiHostModule : AbpModule
         {
             options.Map(ErrorCodes.CompanyNameTaken, HttpStatusCode.Conflict);
             options.Map(ErrorCodes.EmailTaken, HttpStatusCode.Conflict);
+            options.Map(ErrorCodes.UnitNameTaken, HttpStatusCode.Conflict);
+            options.Map(ErrorCodes.LastAdmin, HttpStatusCode.Conflict);
+            options.Map(ErrorCodes.AlreadyMember, HttpStatusCode.Conflict);
+            options.Map(ErrorCodes.AlreadyInvited, HttpStatusCode.Conflict);
+            options.Map(ErrorCodes.InvitationInvalid, HttpStatusCode.Gone);
         });
 
         ConfigureSignIn(services, configuration);
