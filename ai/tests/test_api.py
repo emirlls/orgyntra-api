@@ -1,8 +1,10 @@
 import json
+from pathlib import Path
 
 import httpx
 import pytest
 
+from orgyntra_ai.domain.topics import Topic
 from orgyntra_ai.llm.model import ModelUnavailableError
 from orgyntra_ai.llm.ollama import OllamaModel
 from orgyntra_ai.settings import Settings
@@ -48,6 +50,16 @@ def test_a_comment_reaches_the_model_only_as_data(client, model):
     instructions, data = model.calls[0]
     assert text not in instructions
     assert json.loads(data) == {"comment": text}
+
+
+def test_the_instructions_describe_every_topic_and_give_no_measured_comment_away(client, model):
+    model.answers = [{"topics": []}]
+    client.post("/v1/classifications", json={"text": "x"})
+    instructions = model.calls[0][0]
+    assert all(f"- {topic}: " in instructions for topic in Topic)
+    for name in ("comments.tsv", "unseen.tsv"):
+        lines = (Path(__file__).parent.parent / "evaluation" / name).read_text(encoding="utf-8").splitlines()
+        assert not [line for line in lines if line.partition("\t")[0] in instructions]
 
 
 def test_a_rejected_theme_is_tried_again_with_the_reason(client, model):
